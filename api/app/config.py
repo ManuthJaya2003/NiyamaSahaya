@@ -22,6 +22,7 @@ class Settings:
     gemini_api_key: str | None
     model_text: str
     model_live: str
+    model_text_fallback: str
     store: str
     google_cloud_project: str | None
 
@@ -34,6 +35,7 @@ def get_settings() -> Settings:
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
         model_text=os.getenv("MODEL_TEXT", "gemini-3.8-flash"),
         model_live=os.getenv("MODEL_LIVE", "gemini-3.8-live"),
+        model_text_fallback=os.getenv("MODEL_TEXT_FALLBACK", "gemini-3.6-flash"),
         store=os.getenv("STORE", "sqlite"),
         google_cloud_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
     )
