@@ -43,6 +43,8 @@ class Citation(BaseModel):
 
 
 class Question(BaseModel):
+    # The fact this question collects, so the question flow knows where to store the answer.
+    fact: str | None = None
     en: str
     si: str
     ta: str
