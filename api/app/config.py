@@ -6,6 +6,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+try:  # Use the OS certificate store so networks that inspect HTTPS still verify.
+    import truststore
+
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
