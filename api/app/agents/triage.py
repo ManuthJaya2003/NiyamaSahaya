@@ -1,4 +1,4 @@
-"""Triage pipeline: classify, evaluate, calculate, list documents, score, route, explain.
+﻿"""Triage pipeline: classify, evaluate, calculate, list documents, score, route, explain.
 
 Gemini only classifies (when the issue type is not already known) and words the
 explanation. Verdict, amounts, documents, priority and desk come from code.
@@ -94,81 +94,118 @@ def _calculate(
     return Calculation(claimed=claimed)
 
 
-def run_triage(
-    *,
-    case_id: str,
-    language: Language,
-    facts: dict[str, Any],
-    evidence: list[Evidence],
-    rules: list[Rule],
-    issue_type: IssueType | None = None,
-    complaint_text: str | None = None,
-    generate_text: GenerateText | None = None,
-    on_step: Callable[[TraceStep], None] | None = None,
-) -> TriageResult:
-    trace: list[TraceStep] = []
 
-    def record(name: str, by: str, summary: str) -> None:
+STEPS = ("classify", "evaluate", "calculate", "documents", "priority", "explain")
+
+
+class TriageRun:
+    """One triage run. Each step is a method, so a plain loop or an ADK workflow can drive it."""
+
+    def __init__(
+        self,
+        *,
+        case_id: str,
+        language: Language,
+        facts: dict[str, Any],
+        evidence: list[Evidence],
+        rules: list[Rule],
+        issue_type: IssueType | None = None,
+        complaint_text: str | None = None,
+        generate_text: GenerateText | None = None,
+        on_step: Callable[[TraceStep], None] | None = None,
+    ) -> None:
+        self.case_id = case_id
+        self.language = language
+        self.facts = facts
+        self.evidence = evidence
+        self.rules = rules
+        self.issue_type: IssueType | None = issue_type
+        self.complaint_text = complaint_text
+        self.generate_text = generate_text
+        self.on_step = on_step
+        self.trace: list[TraceStep] = []
+        self.verdict: Verdict | None = None
+        self.calculation = Calculation()
+        self.missing: list[str] = []
+        self.score = None
+        self.desk = None
+        self.case: Case | None = None
+
+    def _record(self, name: str, by: str, summary: str) -> None:
         step = TraceStep(name, by, summary)
-        trace.append(step)
-        if on_step:
-            on_step(step)
+        self.trace.append(step)
+        if self.on_step:
+            self.on_step(step)
 
-    # 1. Classify
-    if issue_type is None:
-        if complaint_text and generate_text:
-            issue_type = classify_issue(complaint_text, generate_text)
-            record("classify", "gemini", f"issue type: {issue_type}")
+    def classify(self) -> None:
+        if self.issue_type is not None:
+            self._record("classify", "code", f"issue type given: {self.issue_type}")
+        elif self.complaint_text and self.generate_text:
+            self.issue_type = classify_issue(self.complaint_text, self.generate_text)
+            self._record("classify", "gemini", f"issue type: {self.issue_type}")
         else:
-            issue_type = "unknown"
-            record("classify", "code", "no complaint text or model; issue type unknown")
-    else:
-        record("classify", "code", f"issue type given: {issue_type}")
+            self.issue_type = "unknown"
+            self._record("classify", "code", "no complaint text or model; issue type unknown")
 
-    # 2. Evaluate rules
-    verdict = evaluator.evaluate(issue_type, facts, rules)
-    record("evaluate", "code", f"verdict: {verdict.result}; rules: {verdict.rule_ids or 'none'}")
+    def evaluate(self) -> None:
+        self.verdict = evaluator.evaluate(self.issue_type, self.facts, self.rules)
+        self._record(
+            "evaluate",
+            "code",
+            f"verdict: {self.verdict.result}; rules: {self.verdict.rule_ids or 'none'}",
+        )
 
-    # 3. Calculate from the worker-confirmed payslip only
-    payslip = _confirmed_payslip(evidence)
-    calculation = _calculate(verdict, facts, payslip, rules)
-    record(
-        "calculate",
-        "code",
-        f"computed={calculation.computed} gap={calculation.gap}"
-        + ("" if payslip else " (no confirmed payslip)"),
-    )
+    def calculate(self) -> None:
+        payslip = _confirmed_payslip(self.evidence)
+        self.calculation = _calculate(self.verdict, self.facts, payslip, self.rules)
+        self._record(
+            "calculate",
+            "code",
+            f"computed={self.calculation.computed} gap={self.calculation.gap}"
+            + ("" if payslip else " (no confirmed payslip)"),
+        )
+        # A supported claim we cannot check against the payslip goes to an officer.
+        if self.verdict.result == "supported" and self.calculation.computed is None:
+            self.verdict = Verdict(result="needs_officer", rule_ids=self.verdict.rule_ids)
+            self._record(
+                "downgrade", "code", "supported but amount could not be checked; needs officer"
+            )
 
-    # A supported claim we cannot check against the payslip goes to an officer.
-    if verdict.result == "supported" and calculation.computed is None:
-        verdict = Verdict(result="needs_officer", rule_ids=verdict.rule_ids)
-        record("downgrade", "code", "supported but amount could not be checked; needs officer")
+    def documents(self) -> None:
+        self.missing = priority.missing_documents(self.verdict.rule_ids, self.rules, self.evidence)
+        self._record("documents", "code", f"missing: {self.missing or 'none'}")
 
-    # 4. Missing documents
-    missing = priority.missing_documents(verdict.rule_ids, rules, evidence)
-    record("documents", "code", f"missing: {missing or 'none'}")
+    def priority(self) -> None:
+        self.score = priority.score(self.issue_type, self.verdict, self.calculation, self.facts)
+        self.desk = priority.desk_for(self.issue_type)
+        self._record("priority", "code", f"score={self.score.score} desk={self.desk}")
 
-    # 5. Score and route
-    score = priority.score(issue_type, verdict, calculation, facts)
-    desk = priority.desk_for(issue_type)
-    record("priority", "code", f"score={score.score} desk={desk}")
+    def explain(self) -> None:
+        self.case = Case(
+            case_id=self.case_id,
+            language=self.language,
+            issue_type=self.issue_type,
+            facts=self.facts,
+            evidence=self.evidence,
+            verdict=self.verdict,
+            calculation=self.calculation,
+            missing_documents=self.missing,
+            priority=self.score,
+            desk=self.desk,
+        )
+        text, source = build_explanation(self.case, self.rules, self.generate_text)
+        self.case.explanation = text
+        self._record(
+            "explain", "gemini" if source == "gemini" else "code", f"explanation via {source}"
+        )
 
-    case = Case(
-        case_id=case_id,
-        language=language,
-        issue_type=issue_type,
-        facts=facts,
-        evidence=evidence,
-        verdict=verdict,
-        calculation=calculation,
-        missing_documents=missing,
-        priority=score,
-        desk=desk,
-    )
+    def result(self) -> TriageResult:
+        return TriageResult(case=self.case, trace=self.trace)
 
-    # 6. Explain (wording only)
-    text, source = build_explanation(case, rules, generate_text)
-    case.explanation = text
-    record("explain", "gemini" if source == "gemini" else "code", f"explanation via {source}")
 
-    return TriageResult(case=case, trace=trace)
+def run_triage(**kwargs: Any) -> TriageResult:
+    """Plain function chain. Same steps as the ADK workflow."""
+    run = TriageRun(**kwargs)
+    for name in STEPS:
+        getattr(run, name)()
+    return run.result()
