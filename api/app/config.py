@@ -1,0 +1,32 @@
+"""Settings read from the environment. The repo-root .env is loaded if present."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(ROOT / ".env")
+
+
+@dataclass(frozen=True)
+class Settings:
+    gemini_api_key: str | None
+    model_text: str
+    model_live: str
+    store: str
+    google_cloud_project: str | None
+
+    def __repr__(self) -> str:  # never print the key
+        return f"Settings(model_text={self.model_text!r}, model_live={self.model_live!r}, store={self.store!r})"
+
+
+def get_settings() -> Settings:
+    return Settings(
+        gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
+        model_text=os.getenv("MODEL_TEXT", "gemini-3.8-flash"),
+        model_live=os.getenv("MODEL_LIVE", "gemini-3.8-live"),
+        store=os.getenv("STORE", "sqlite"),
+        google_cloud_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
+    )
