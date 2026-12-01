@@ -23,6 +23,9 @@ class Calculation(BaseModel):
     type: CalculationType
     multiplier: float | None = Field(default=None, gt=0)
     rate: float | None = Field(default=None, gt=0, le=1)
+    # Monthly ordinary hours used to derive the hourly rate. Must be verified
+    # against the Act; when absent the calculator returns no amount.
+    hours_divisor: float | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def _needs_parameter(self) -> "Calculation":
@@ -49,6 +52,9 @@ class Rule(BaseModel):
     id: str
     version: int = Field(ge=1)
     status: RuleStatus = "draft"
+    # Where the rule is authoritative (e.g. sector). Outside scope -> needs officer.
+    scope: list[Condition] = []
+    # Entitlement conditions. All true -> supported, any false -> not supported.
     applies_if: list[Condition]
     calculation: Calculation
     required_documents: list[DocumentType] = []
