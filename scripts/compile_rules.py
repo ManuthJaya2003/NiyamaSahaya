@@ -15,7 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))
 
-from app.agents.rule_compiler import compile_rules, gemini_generate  # noqa: E402
+from app.agents.gemini_client import gemini_generate  # noqa: E402
+from app.agents.rule_compiler import compile_rules  # noqa: E402
 
 MIME = {".pdf": "application/pdf", ".txt": "text/plain"}
 
