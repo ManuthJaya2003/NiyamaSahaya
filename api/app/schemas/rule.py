@@ -69,6 +69,8 @@ class Rule(BaseModel):
         if self.status != "approved":
             return self
         problems = []
+        if not self.applies_if:
+            problems.append("applies_if must not be empty (it would support every claim)")
         if not self.reviewed_by:
             problems.append("reviewed_by is required")
         if self.citation.clause == PLACEHOLDER_CLAUSE or not self.citation.clause:
