@@ -54,4 +54,6 @@ class Case(BaseModel):
     priority: Priority = Priority()
     desk: Desk = "general"
     status: CaseStatus = "new"
+    # Wording for the worker. Display only: code never reads it back.
+    explanation: str | None = None
     audit: list[OfficerAction] = []
