@@ -5,6 +5,7 @@ uvicorn
 pydantic
 python-multipart
 python-dotenv
+truststore
 google-cloud-firestore
 httpx
 pytest

@@ -43,6 +43,19 @@ def test_approved_rule_needs_reviewer_clause_and_translations():
     assert Rule.model_validate(approved).status == "approved"
 
 
+def test_approved_rule_cannot_have_empty_applies_if():
+    approved = {
+        **DRAFT_RULE,
+        "status": "approved",
+        "reviewed_by": "member3",
+        "applies_if": [],
+        "citation": {"source_id": "x", "clause": "s.10", "page": 7},
+        "question": {"en": "q", "si": "ප්‍රශ්නය", "ta": "கேள்வி"},
+    }
+    with pytest.raises(ValidationError):
+        Rule.model_validate(approved)
+
+
 def test_overtime_requires_multiplier():
     bad = {**DRAFT_RULE, "calculation": {"type": "overtime"}}
     with pytest.raises(ValidationError):
