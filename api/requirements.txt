@@ -1,0 +1,10 @@
+google-adk==2.15.1
+google-genai
+fastapi
+uvicorn
+pydantic
+python-multipart
+google-cloud-firestore
+httpx
+pytest
+ruff
