@@ -11,6 +11,7 @@ from .rule import Question
 class SessionCreate(BaseModel):
     language: Language
     consent: bool
+    issue_type: IssueType = "unknown"
 
     @field_validator("consent")
     @classmethod
@@ -18,11 +19,6 @@ class SessionCreate(BaseModel):
         if not v:
             raise ValueError("consent is required to start a session")
         return v
-
-
-class SessionOut(BaseModel):
-    session_id: str
-    language: Language
 
 
 class AnswerIn(BaseModel):
@@ -35,6 +31,13 @@ class NextQuestion(BaseModel):
     fact: str | None = None
     question: Question | None = None
     done: bool = False
+
+
+class SessionOut(BaseModel):
+    session_id: str
+    language: Language
+    issue_type: IssueType
+    next_question: NextQuestion
 
 
 class ExtractedField(BaseModel):

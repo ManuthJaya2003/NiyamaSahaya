@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { GoogleGenAI, Modality, Type } from "@google/genai";
 
-import { createLiveToken, submitAnswer, type Language } from "../lib/api";
+import {
+  createLiveToken,
+  submitAnswer,
+  type Language,
+  type NextQuestion,
+} from "../lib/api";
 import { floatToPcm16, pcm16ToBase64 } from "../lib/audio";
 import type { Messages } from "../i18n";
 
@@ -9,7 +14,8 @@ interface Props {
   sessionId: string;
   language: Language;
   text: Messages;
-  onAnswer: (fact: string, value: string) => void;
+  questionText: string | null;
+  onAnswer: (fact: string, value: string, nextQuestion: NextQuestion) => void;
 }
 
 type LiveSession = Awaited<ReturnType<GoogleGenAI["live"]["connect"]>>;
@@ -63,7 +69,13 @@ function decodeAudio(data: string): Int16Array {
   return new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
 }
 
-export default function LiveVoice({ sessionId, language, text, onAnswer }: Props) {
+export default function LiveVoice({
+  sessionId,
+  language,
+  text,
+  questionText,
+  onAnswer,
+}: Props) {
   const [active, setActive] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [transcript, setTranscript] = useState<string[]>([]);
@@ -120,6 +132,7 @@ export default function LiveVoice({ sessionId, language, text, onAnswer }: Props
     const calls = Array.isArray(toolCall?.functionCalls) ? toolCall.functionCalls : [];
     if (calls.length === 0) return;
     const responses: Array<{ id?: string; name: string; response: Record<string, unknown> }> = [];
+    let upcomingQuestion: NextQuestion | null = null;
     for (const item of calls) {
       const call = objectValue(item);
       const name = textValue(call?.name);
@@ -138,7 +151,8 @@ export default function LiveVoice({ sessionId, language, text, onAnswer }: Props
       try {
         const result = await submitAnswer(sessionId, fact, value);
         const saved = result.facts[fact];
-        onAnswer(fact, String(saved));
+        onAnswer(fact, String(saved), result.next_question);
+        upcomingQuestion = result.next_question;
         responses.push({ id, name, response: { ok: true, fact, value: saved } });
       } catch (reason) {
         const messageText = reason instanceof Error ? reason.message : "Answer could not be saved.";
@@ -146,7 +160,15 @@ export default function LiveVoice({ sessionId, language, text, onAnswer }: Props
         responses.push({ id, name, response: { ok: false, error: messageText } });
       }
     }
-    sessionRef.current?.sendToolResponse({ functionResponses: responses });
+    const session = sessionRef.current;
+    session?.sendToolResponse({ functionResponses: responses });
+    if (upcomingQuestion) {
+      const nextPrompt =
+        upcomingQuestion.question && !upcomingQuestion.done
+          ? `Ask the worker this next question in ${LANGUAGE_NAME[language]}: ${upcomingQuestion.question[language]}`
+          : "The required intake questions are complete. Tell the worker they can continue using the screen to prepare the case.";
+      session?.sendRealtimeInput({ text: nextPrompt });
+    }
   }
 
   async function stopAudioResources() {
@@ -235,7 +257,11 @@ export default function LiveVoice({ sessionId, language, text, onAnswer }: Props
           });
         }
       };
-      session.sendRealtimeInput({ text: "Greet the worker and ask what workplace issue they need help with." });
+      session.sendRealtimeInput({
+        text: questionText
+          ? `Ask the worker this question in ${LANGUAGE_NAME[language]}: ${questionText}`
+          : "The worker selected an issue that needs no intake questions. Ask them to continue on the screen.",
+      });
       setActive(true);
     } catch (reason) {
       await stopVoice();

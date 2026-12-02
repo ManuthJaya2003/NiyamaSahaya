@@ -6,6 +6,13 @@ export type IssueType =
   | "unknown";
 export type Desk = "wages" | "contributions" | "termination" | "general";
 
+export interface NextQuestion {
+  rule_id: string | null;
+  fact: string | null;
+  question: { fact: string | null; en: string; si: string; ta: string } | null;
+  done: boolean;
+}
+
 export interface ExtractedField {
   name: string;
   value: string | number | null;
@@ -64,15 +71,20 @@ function jsonBody(value: unknown): RequestInit {
   };
 }
 
-export function createSession(language: Language) {
-  return request<{ session_id: string; language: Language }>(
+export function createSession(language: Language, issueType: IssueType) {
+  return request<{
+    session_id: string;
+    language: Language;
+    issue_type: IssueType;
+    next_question: NextQuestion;
+  }>(
     "/api/sessions",
-    jsonBody({ language, consent: true }),
+    jsonBody({ language, consent: true, issue_type: issueType }),
   );
 }
 
 export function submitAnswer(sessionId: string, fact: string, value: unknown) {
-  return request<{ facts: Record<string, unknown> }>(
+  return request<{ facts: Record<string, unknown>; next_question: NextQuestion }>(
     `/api/sessions/${encodeURIComponent(sessionId)}/answers`,
     jsonBody({ fact, value }),
   );

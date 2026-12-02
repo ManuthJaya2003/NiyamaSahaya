@@ -21,6 +21,7 @@ class SQLiteStore:
                 CREATE TABLE IF NOT EXISTS sessions (
                     session_id TEXT PRIMARY KEY,
                     language TEXT NOT NULL,
+                    issue_type TEXT NOT NULL DEFAULT 'unknown',
                     facts TEXT NOT NULL DEFAULT '{}',
                     evidence TEXT NOT NULL DEFAULT '[]',
                     submitted INTEGER NOT NULL DEFAULT 0
@@ -32,17 +33,26 @@ class SQLiteStore:
                 );
                 """
             )
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(sessions)")
+            }
+            if "issue_type" not in columns:
+                connection.execute(
+                    "ALTER TABLE sessions ADD COLUMN issue_type TEXT NOT NULL DEFAULT 'unknown'"
+                )
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path, timeout=10)
         connection.row_factory = sqlite3.Row
         return connection
 
-    def create_session(self, session_id: str, language: str) -> dict[str, Any]:
+    def create_session(
+        self, session_id: str, language: str, issue_type: str = "unknown"
+    ) -> dict[str, Any]:
         with self._connect() as connection:
             connection.execute(
-                "INSERT INTO sessions (session_id, language) VALUES (?, ?)",
-                (session_id, language),
+                "INSERT INTO sessions (session_id, language, issue_type) VALUES (?, ?, ?)",
+                (session_id, language, issue_type),
             )
         return self.get_session(session_id)  # type: ignore[return-value]
 
@@ -56,6 +66,7 @@ class SQLiteStore:
         return {
             "session_id": row["session_id"],
             "language": row["language"],
+            "issue_type": row["issue_type"],
             "facts": json.loads(row["facts"]),
             "evidence": json.loads(row["evidence"]),
             "submitted": bool(row["submitted"]),
