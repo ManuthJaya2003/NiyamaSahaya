@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { fetchCases, updateCase, type CaseRecord, type Desk } from "../lib/api";
+import type { Messages } from "../i18n";
+
+interface Props {
+  text: Messages;
+}
+
+const desks: Desk[] = ["wages", "contributions", "termination", "general"];
+
+export default function OfficerApp({ text }: Props) {
+  const [cases, setCases] = useState<CaseRecord[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [reason, setReason] = useState("");
+  const [newDesk, setNewDesk] = useState<Desk>("general");
+  const [newScore, setNewScore] = useState("50");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const selected = cases.find((item) => item.case_id === selectedId);
+
+  const refresh = useCallback(async () => {
+    setError("");
+    try {
+      const next = await fetchCases();
+      setCases(next);
+      setSelectedId((current) => (next.some((item) => item.case_id === current) ? current : next[0]?.case_id ?? ""));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not load cases.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function act(action: "accept" | "request_documents" | "reroute" | "override") {
+    if (!selected || !reason.trim()) {
+      setError("Enter a reason before applying an action.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await updateCase(selected.case_id, {
+        action,
+        reason: reason.trim(),
+        ...(action === "reroute" ? { new_desk: newDesk } : {}),
+        ...(action === "override" ? { new_priority_score: Number(newScore) } : {}),
+      });
+      setCases((current) => current.map((item) => item.case_id === updated.case_id ? updated : item));
+      setReason("");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not update the case.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="officer-layout">
+      <header className="section-heading">
+        <div>
+          <div className="eyebrow">LABOURDESK · OFFICER VIEW</div>
+          <h1>{text.queue}</h1>
+        </div>
+        <button className="secondary-button" onClick={() => void refresh()}>{text.refresh}</button>
+      </header>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <div className="officer-grid">
+        <div className="case-list">
+          {cases.length === 0 && <p className="muted">{text.noCases}</p>}
+          {cases.map((item) => (
+            <button
+              className={`case-row ${selectedId === item.case_id ? "selected" : ""}`}
+              key={item.case_id}
+              onClick={() => setSelectedId(item.case_id)}
+            >
+              <span className="case-row-top">
+                <strong>{item.case_id.slice(0, 8)}</strong>
+                <span className={`priority-pill ${item.priority.score >= 50 ? "high" : ""}`}>
+                  {text.priority} {item.priority.score}
+                </span>
+              </span>
+              <span>{item.issue_type.replaceAll("_", " ")}</span>
+              <span className="muted">{text.status}: {item.status.replaceAll("_", " ")}</span>
+            </button>
+          ))}
+        </div>
+
+        {selected ? (
+          <article className="case-detail">
+            <div className="case-detail-heading">
+              <div>
+                <div className="eyebrow">{text.details}</div>
+                <h2>{selected.case_id}</h2>
+              </div>
+              <span className="priority-pill high">{text.priority} {selected.priority.score}</span>
+            </div>
+            <dl className="case-facts">
+              <div><dt>{text.status}</dt><dd>{selected.status.replaceAll("_", " ")}</dd></div>
+              <div><dt>{text.desk}</dt><dd>{selected.desk}</dd></div>
+              <div><dt>Issue</dt><dd>{selected.issue_type.replaceAll("_", " ")}</dd></div>
+              <div><dt>Verdict</dt><dd>{selected.verdict.result.replaceAll("_", " ")}</dd></div>
+              {selected.calculation.claimed !== null && <div><dt>Claimed amount</dt><dd>LKR {selected.calculation.claimed.toFixed(2)}</dd></div>}
+              {selected.calculation.computed !== null && <div><dt>Calculated amount</dt><dd>LKR {selected.calculation.computed.toFixed(2)}</dd></div>}
+              {selected.calculation.gap !== null && <div><dt>Unpaid gap</dt><dd>LKR {selected.calculation.gap.toFixed(2)}</dd></div>}
+              {Object.entries(selected.facts).map(([name, value]) => (
+                <div key={name}><dt>{name.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>
+              ))}
+            </dl>
+            {selected.evidence.length > 0 && (
+              <div className="notice">
+                <strong>Evidence supplied</strong>
+                {selected.evidence.map((item, index) => (
+                  <div key={`${item.type}-${index}`}>
+                    <p>{item.type.replaceAll("_", " ")} · {item.confirmed_by_user ? "worker confirmed" : "not confirmed"}</p>
+                    <ul>
+                      {Object.entries(item.fields).map(([name, value]) => (
+                        <li key={name}>{name.replaceAll("_", " ")}: {value == null ? "not provided" : String(value)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+            {selected.priority.reasons.length > 0 && (
+              <div className="notice"><strong>Priority reasons</strong><ul>{selected.priority.reasons.map((item) => <li key={item}>{item}</li>)}</ul></div>
+            )}
+            {selected.missing_documents.length > 0 && (
+              <div className="notice"><strong>{text.missing}</strong><ul>{selected.missing_documents.map((item) => <li key={item}>{item.replaceAll("_", " ")}</li>)}</ul></div>
+            )}
+            {selected.explanation && <p className="explanation">{selected.explanation}</p>}
+            <div className="officer-actions">
+              <label className="field">
+                <span>{text.reason}</span>
+                <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
+              </label>
+              <div className="action-buttons">
+                <button className="secondary-button" disabled={busy} onClick={() => void act("accept")}>{text.accept}</button>
+                <button className="secondary-button" disabled={busy} onClick={() => void act("request_documents")}>{text.requestDocs}</button>
+              </div>
+              <label className="field">
+                <span>{text.newDesk}</span>
+                <select value={newDesk} onChange={(event) => setNewDesk(event.target.value as Desk)}>
+                  {desks.map((desk) => <option value={desk} key={desk}>{desk}</option>)}
+                </select>
+              </label>
+              <button className="secondary-button" disabled={busy} onClick={() => void act("reroute")}>{text.reroute}</button>
+              <label className="field">
+                <span>{text.newScore}</span>
+                <input type="number" min={0} max={100} value={newScore} onChange={(event) => setNewScore(event.target.value)} />
+              </label>
+              <button className="secondary-button" disabled={busy} onClick={() => void act("override")}>{text.override}</button>
+            </div>
+          </article>
+        ) : (
+          <div className="case-detail empty-detail"><p className="muted">{text.noCases}</p></div>
+        )}
+      </div>
+    </section>
+  );
+}

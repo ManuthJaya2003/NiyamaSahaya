@@ -7,7 +7,10 @@ __pycache__/
 node_modules/
 dist/
 *.sqlite
+*.sqlite3
 *.db
+PROJECT_PLAN.pdf
+NiyamaSahaya Member Roles (Technical) (1).pdf
 *-service-account*.json
 .DS_Store
 .vscode/
