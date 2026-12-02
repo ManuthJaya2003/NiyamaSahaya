@@ -1,0 +1,295 @@
+"""HTTP routes for the worker app and officer desk."""
+
+import json
+import math
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any
+from uuid import uuid4
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from google import genai
+from google.genai import errors, types
+
+from app.agents.gemini_client import gemini_generate, gemini_text
+from app.agents.payslip_extractor import ALL_FIELDS, NUMERIC_FIELDS, extract_payslip
+from app.agents.triage import run_triage
+from app.config import get_settings
+from app.engine.answers import (
+    RECORD_ANSWER_DECLARATION,
+    AnswerError,
+    next_question,
+    record_answer,
+)
+from app.engine.loader import RULES_DIR, load_pack
+from app.schemas.case import Case, Evidence, OfficerAction
+from app.schemas.session import (
+    AnswerIn,
+    CasePatch,
+    DocumentExtraction,
+    ExtractedField,
+    LiveTokenIn,
+    LiveTokenOut,
+    SessionCreate,
+    SessionOut,
+    SessionSubmit,
+    SubmitOut,
+)
+from app.store.sqlite import SQLiteStore
+
+router = APIRouter(prefix="/api")
+store = SQLiteStore()
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+PACK_NAME = re.compile(r"^[a-z0-9_-]+$")
+
+
+def _session_or_404(session_id: str) -> dict[str, Any]:
+    session = store.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if session["submitted"]:
+        raise HTTPException(status_code=409, detail="Session has already been submitted")
+    return session
+
+
+def _approved_rules(pack: str):
+    if not PACK_NAME.fullmatch(pack):
+        raise HTTPException(status_code=404, detail="Rule pack not found")
+    pack_dir = RULES_DIR / "packs" / pack
+    draft_path = RULES_DIR / "drafts" / f"{pack}.json"
+    if not pack_dir.is_dir() and not draft_path.is_file():
+        raise HTTPException(status_code=404, detail="Rule pack not found")
+    return load_pack(pack)
+
+
+def _parse_corrections(raw: str) -> dict[str, float | int | str | None]:
+    try:
+        values = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="Corrections must be valid JSON") from exc
+    if not isinstance(values, dict) or not values:
+        raise HTTPException(status_code=422, detail="Provide at least one corrected field")
+
+    invalid = set(values) - set(ALL_FIELDS)
+    if invalid:
+        raise HTTPException(status_code=422, detail="One or more fields cannot be corrected")
+
+    corrections: dict[str, float | int | str | None] = {}
+    for name, value in values.items():
+        if value is None or value == "":
+            corrections[name] = None
+        elif name in NUMERIC_FIELDS:
+            if isinstance(value, bool):
+                raise HTTPException(status_code=422, detail=f"{name} must be a non-negative number")
+            try:
+                number = float(str(value).replace(",", "").strip())
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"{name} must be a non-negative number"
+                ) from exc
+            if not math.isfinite(number) or number < 0:
+                raise HTTPException(status_code=422, detail=f"{name} cannot be negative")
+            corrections[name] = number
+        else:
+            if not isinstance(value, str) or len(value) > 40:
+                raise HTTPException(status_code=422, detail=f"{name} is invalid")
+            corrections[name] = value.strip()
+    return corrections
+
+
+@router.get("/rules/{pack}")
+def get_rules(pack: str) -> dict[str, Any]:
+    rules = _approved_rules(pack)
+    return {"pack": pack, "rules": [rule.model_dump(mode="json") for rule in rules]}
+
+
+@router.post("/sessions", response_model=SessionOut, status_code=201)
+def create_session(payload: SessionCreate) -> SessionOut:
+    session_id = str(uuid4())
+    store.create_session(session_id, payload.language)
+    return SessionOut(session_id=session_id, language=payload.language)
+
+
+@router.post("/sessions/{session_id}/answers")
+def answer_session(session_id: str, payload: AnswerIn) -> dict[str, Any]:
+    session = _session_or_404(session_id)
+    try:
+        session["facts"] = record_answer(session["facts"], payload.fact, payload.value)
+    except AnswerError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    store.update_session(session)
+    rules = _approved_rules("labour")
+    question = next_question(session["facts"], rules)
+    return {"facts": session["facts"], "next_question": question.model_dump(mode="json")}
+
+
+@router.post("/sessions/{session_id}/documents", response_model=DocumentExtraction)
+async def upload_document(
+    session_id: str,
+    file: Annotated[UploadFile | None, File()] = None,
+    corrections: Annotated[str | None, Form()] = None,
+) -> DocumentExtraction:
+    session = _session_or_404(session_id)
+    if file is not None:
+        if file.content_type not in ALLOWED_IMAGE_TYPES:
+            raise HTTPException(status_code=415, detail="Upload a JPEG, PNG, or WebP payslip image")
+        image = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(image) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Payslip image must be 8 MB or smaller")
+        if not image:
+            raise HTTPException(status_code=422, detail="The uploaded image is empty")
+        if not get_settings().gemini_api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Payslip extraction is unavailable until the server is configured",
+            )
+        try:
+            extraction = extract_payslip(image, file.content_type, gemini_generate())
+        except errors.APIError as exc:
+            raise HTTPException(
+                status_code=502, detail="Payslip extraction failed; retry or enter fields manually"
+            ) from exc
+        session["evidence"] = [
+            item for item in session["evidence"] if item.get("type") != "payslip"
+        ]
+        session["evidence"].append(
+            Evidence(
+                type="payslip",
+                fields={field.name: field.value for field in extraction.fields},
+                confirmed_by_user=False,
+            ).model_dump(mode="json")
+        )
+        store.update_session(session)
+        return extraction
+
+    if corrections is None:
+        raise HTTPException(status_code=422, detail="Upload an image or confirm corrected fields")
+    updates = _parse_corrections(corrections)
+    evidence = next(
+        (item for item in session["evidence"] if item.get("type") == "payslip"), None
+    )
+    existing_fields = evidence["fields"] if evidence else {}
+    fields = {**existing_fields, **updates}
+    confirmed = Evidence(type="payslip", fields=fields, confirmed_by_user=True)
+    session["evidence"] = [
+        item for item in session["evidence"] if item.get("type") != "payslip"
+    ]
+    session["evidence"].append(confirmed.model_dump(mode="json"))
+    store.update_session(session)
+    return DocumentExtraction(
+        document_type="payslip",
+        fields=[
+            ExtractedField(
+                name=name,
+                value=fields.get(name),
+                confidence=1.0 if name in updates else 0.0,
+                needs_review=name not in updates,
+            )
+            for name in ALL_FIELDS
+        ],
+    )
+
+
+@router.post("/sessions/{session_id}/submit", response_model=SubmitOut)
+def submit_session(session_id: str, payload: SessionSubmit) -> SubmitOut:
+    session = _session_or_404(session_id)
+    rules = _approved_rules("labour")
+    settings = get_settings()
+    generate_text = gemini_text() if settings.gemini_api_key else None
+    result = run_triage(
+        case_id=str(uuid4()),
+        language=session["language"],
+        facts=session["facts"],
+        evidence=[Evidence.model_validate(item) for item in session["evidence"]],
+        rules=rules,
+        issue_type=payload.issue_type,
+        generate_text=generate_text,
+    )
+    store.save_case(result.case)
+    session["submitted"] = True
+    store.update_session(session)
+    return SubmitOut(case=result.case)
+
+
+@router.get("/cases", response_model=list[Case])
+def list_cases() -> list[Case]:
+    return store.list_cases()
+
+
+@router.patch("/cases/{case_id}", response_model=Case)
+def update_case(case_id: str, payload: CasePatch) -> Case:
+    case = store.get_case(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+    if payload.action == "reroute" and payload.new_desk is None:
+        raise HTTPException(status_code=422, detail="A destination desk is required to reroute")
+    if payload.action == "override" and payload.new_priority_score is None:
+        raise HTTPException(status_code=422, detail="A priority score is required to override")
+
+    action: OfficerAction = payload
+    case.audit.append(action)
+    if action.action == "accept":
+        case.status = "accepted"
+    elif action.action == "request_documents":
+        case.status = "documents_requested"
+    elif action.action == "reroute":
+        case.status = "rerouted"
+        case.desk = action.new_desk
+    elif action.action == "override":
+        case.status = "overridden"
+        case.priority.score = action.new_priority_score
+    store.save_case(case)
+    return case
+
+
+@router.post("/live-token", response_model=LiveTokenOut)
+def create_live_token(payload: LiveTokenIn) -> LiveTokenOut:
+    settings = get_settings()
+    if not settings.gemini_api_key:
+        raise HTTPException(status_code=503, detail="Live voice is not configured on the server")
+    now = datetime.now(UTC)
+    language_name = {"en": "English", "si": "Sinhala", "ta": "Tamil"}[payload.language]
+    system_instruction = (
+        f"You are a careful assistant helping a Sri Lankan worker prepare a labour complaint. "
+        f"Speak in {language_name}. Ask one short question at a time. Never ask for a name, "
+        "NIC number, phone number, or address. Do not decide legal outcomes or calculate "
+        "entitlements. Use record_answer only for a whitelisted fact the worker explicitly "
+        "stated; never guess. Explain that an officer reviews the case."
+    )
+    live_config = types.LiveConnectConfig(
+        response_modalities=["AUDIO"],
+        system_instruction=system_instruction,
+        session_resumption=types.SessionResumptionConfig(),
+        input_audio_transcription=types.AudioTranscriptionConfig(),
+        output_audio_transcription=types.AudioTranscriptionConfig(),
+        tools=[
+            types.Tool(
+                function_declarations=[
+                    types.FunctionDeclaration(**RECORD_ANSWER_DECLARATION)
+                ]
+            )
+        ],
+    )
+    client = genai.Client(api_key=settings.gemini_api_key, http_options={"api_version": "v1beta"})
+    try:
+        token = client.auth_tokens.create(
+            config=types.CreateAuthTokenConfig(
+                uses=1,
+                expire_time=now + timedelta(minutes=30),
+                new_session_expire_time=now + timedelta(minutes=1),
+                live_connect_constraints=types.LiveConnectConstraints(
+                    model=settings.model_live,
+                    config=live_config,
+                ),
+            )
+        )
+    except errors.APIError as exc:
+        raise HTTPException(status_code=502, detail="Could not create a Live API token") from exc
+    if not token.name or not token.expire_time:
+        raise HTTPException(status_code=502, detail="Live API returned an incomplete token")
+    return LiveTokenOut(
+        token=token.name,
+        expires_at=str(token.expire_time),
+        model=settings.model_live,
+    )

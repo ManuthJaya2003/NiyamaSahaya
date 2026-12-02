@@ -4,6 +4,7 @@ Voice output is untrusted: only whitelisted facts are accepted and every value i
 type-checked, so a mis-heard or injected answer cannot write arbitrary data.
 """
 
+import math
 import re
 from typing import Any
 
@@ -57,7 +58,7 @@ def coerce(fact: str, value: Any) -> Any:
             if len(tokens) != 1:
                 raise AnswerError(f"{fact} needs a single number")
             number = float(tokens[0].replace(",", ""))
-        if number < 0:
+        if not math.isfinite(number) or number < 0:
             raise AnswerError(f"{fact} cannot be negative")
         return number
 

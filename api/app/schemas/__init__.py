@@ -5,10 +5,12 @@ from .session import (
     CasePatch,
     DocumentExtraction,
     ExtractedField,
+    LiveTokenIn,
     LiveTokenOut,
     NextQuestion,
     SessionCreate,
     SessionOut,
+    SessionSubmit,
     SubmitOut,
 )
 
@@ -21,6 +23,7 @@ __all__ = [
     "DocumentExtraction",
     "Evidence",
     "ExtractedField",
+    "LiveTokenIn",
     "LiveTokenOut",
     "NextQuestion",
     "OfficerAction",
@@ -29,6 +32,7 @@ __all__ = [
     "RulePack",
     "SessionCreate",
     "SessionOut",
+    "SessionSubmit",
     "SubmitOut",
     "Verdict",
 ]

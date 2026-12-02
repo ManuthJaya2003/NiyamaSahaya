@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, field_validator
 
-from .case import Case, Language, OfficerAction
+from .case import Case, IssueType, Language, OfficerAction
 from .rule import Question
 
 
@@ -52,10 +52,19 @@ class DocumentExtraction(BaseModel):
 class LiveTokenOut(BaseModel):
     token: str
     expires_at: str
+    model: str
+
+
+class LiveTokenIn(BaseModel):
+    language: Language
 
 
 class SubmitOut(BaseModel):
     case: Case
+
+
+class SessionSubmit(BaseModel):
+    issue_type: IssueType
 
 
 class CasePatch(OfficerAction):

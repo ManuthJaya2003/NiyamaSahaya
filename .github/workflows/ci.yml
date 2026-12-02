@@ -27,6 +27,8 @@ jobs:
           node-version: "20"
       - run: npm install
         working-directory: web
+      - run: npm test
+        working-directory: web
       - run: npx tsc --noEmit
         working-directory: web
       - run: npm run build
