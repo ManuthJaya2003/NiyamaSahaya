@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import {
   confirmPayslipFields,
@@ -10,6 +10,7 @@ import {
   type DocumentExtraction,
   type IssueType,
   type Language,
+  type NextQuestion,
 } from "../lib/api";
 import type { Messages } from "../i18n";
 
@@ -50,6 +51,8 @@ export default function WorkerApp({ language, text }: Props) {
   const [sessionId, setSessionId] = useState("");
   const [issue, setIssue] = useState<IssueType>("unpaid_epf_etf");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [nextQuestion, setNextQuestion] = useState<NextQuestion | null>(null);
+  const [answerValue, setAnswerValue] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [extraction, setExtraction] = useState<DocumentExtraction | null>(null);
   const [extractedValues, setExtractedValues] = useState<Record<string, string>>({});
@@ -61,12 +64,23 @@ export default function WorkerApp({ language, text }: Props) {
     setAnswers((current) => ({ ...current, [fact]: value }));
   }
 
+  function acceptVoiceAnswer(fact: string, value: string, question: NextQuestion) {
+    setAnswer(fact, value);
+    setNextQuestion(question);
+    setAnswerValue("");
+  }
+
+  useEffect(() => {
+    setAnswerValue(nextQuestion?.fact ? answers[nextQuestion.fact] ?? "" : "");
+  }, [nextQuestion?.fact]);
+
   async function begin() {
     setBusy(true);
     setError("");
     try {
-      const session = await createSession(language);
+      const session = await createSession(language, issue);
       setSessionId(session.session_id);
+      setNextQuestion(session.next_question);
       setScreen("form");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not start a session.");
@@ -107,23 +121,33 @@ export default function WorkerApp({ language, text }: Props) {
     }
   }
 
-  async function submit() {
-    if (!sessionId) return;
+  async function advanceQuestion() {
+    if (!sessionId || !nextQuestion?.fact) return;
+    if (!answerValue.trim()) {
+      setError(text.answerRequired);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      const facts: Array<[string, unknown]> = [];
-      if (issue === "unpaid_overtime") {
-        facts.push(["sector", answers.sector ?? ""]);
-        facts.push(["weekly_hours", answers.weekly_hours ?? ""]);
-        facts.push(["overtime_hours_month", answers.overtime_hours_month ?? ""]);
-      } else if (issue === "unpaid_epf_etf") {
-        facts.push(["epf_paid_by_employer", answers.epf_paid_by_employer ?? ""]);
-        facts.push(["months_unpaid", answers.months_unpaid ?? ""]);
-      }
-      if (answers.claimed_amount) facts.push(["claimed_amount", answers.claimed_amount]);
-      for (const [fact, value] of facts) {
-        if (value !== "") await submitAnswer(sessionId, fact, value);
+      const response = await submitAnswer(sessionId, nextQuestion.fact, answerValue);
+      setAnswer(nextQuestion.fact, String(response.facts[nextQuestion.fact]));
+      setNextQuestion(response.next_question);
+      setAnswerValue("");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save your answer.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit() {
+    if (!sessionId || !nextQuestion?.done) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (answers.claimed_amount?.trim()) {
+        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount);
       }
       const submitted = await submitSession(sessionId, issue);
       setResult(submitted.case);
@@ -142,6 +166,12 @@ export default function WorkerApp({ language, text }: Props) {
         <h1>{text.welcomeTitle}</h1>
         <p className="lead">{text.welcomeBody}</p>
         <div className="notice">{text.privacy}</div>
+        <label className="field issue-choice">
+          <span>{text.chooseIssue}</span>
+          <select value={issue} onChange={(event) => setIssue(event.target.value as IssueType)}>
+            {issueChoices.map(({ id, label }) => <option value={id} key={id}>{text[label]}</option>)}
+          </select>
+        </label>
         <label className="consent-row">
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           <span>{text.consent}</span>
@@ -179,76 +209,75 @@ export default function WorkerApp({ language, text }: Props) {
     );
   }
 
-  const fieldInput = (
-    key: string,
-    label: string,
-    type: "text" | "number" = "number",
-    min?: number,
-  ) => (
-    <label className="field" key={key}>
-      <span>{label}</span>
-      <input
-        type={type}
-        min={min}
-        step={type === "number" ? "any" : undefined}
-        value={answers[key] ?? ""}
-        onChange={(event) => setAnswer(key, event.target.value)}
-      />
-    </label>
-  );
-
   return (
     <section className="worker-card">
       <div className="eyebrow">GRAMASAHAYA · NEW CASE</div>
-      <h1>{text.complaintType}</h1>
-      <label className="field">
-        <span>{text.complaintType}</span>
-        <select value={issue} onChange={(event) => setIssue(event.target.value as IssueType)}>
-          {issueChoices.map(({ id, label }) => <option value={id} key={id}>{text[label]}</option>)}
-        </select>
-      </label>
+      <h1>{text[issueChoices.find((choice) => choice.id === issue)?.label ?? "unknown"]}</h1>
 
       <Suspense fallback={<p className="muted">{text.voiceConnecting}</p>}>
         <LiveVoice
           sessionId={sessionId}
           language={language}
           text={text}
-          onAnswer={setAnswer}
+          questionText={nextQuestion?.question ? nextQuestion.question[language] : null}
+          onAnswer={acceptVoiceAnswer}
         />
       </Suspense>
 
-      {issue === "unpaid_overtime" && (
-        <div className="form-grid">
-          <label className="field">
-            <span>{text.sector}</span>
-            <select value={answers.sector ?? ""} onChange={(event) => setAnswer("sector", event.target.value)}>
-              <option value="">—</option>
-              <option value="shop">{text.shop}</option>
-              <option value="office">{text.office}</option>
-              <option value="other">{text.otherSector}</option>
-            </select>
-          </label>
-          {fieldInput("weekly_hours", text.weeklyHours, "number", 0)}
-          {fieldInput("overtime_hours_month", text.overtimeHours, "number", 0)}
+      {nextQuestion && !nextQuestion.done && nextQuestion.question && nextQuestion.fact && (
+        <div className="question-card">
+          <div className="eyebrow">{text.questionProgress}</div>
+          <h2>{nextQuestion.question[language]}</h2>
+          {nextQuestion.fact === "sector" ? (
+            <label className="field">
+              <span>{text.sector}</span>
+              <select value={answerValue} onChange={(event) => setAnswerValue(event.target.value)}>
+                <option value="">—</option>
+                <option value="shop">{text.shop}</option>
+                <option value="office">{text.office}</option>
+                <option value="other">{text.otherSector}</option>
+              </select>
+            </label>
+          ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(nextQuestion.fact) ? (
+            <label className="field">
+              <span>{nextQuestion.question[language]}</span>
+              <select value={answerValue} onChange={(event) => setAnswerValue(event.target.value)}>
+                <option value="">—</option>
+                <option value="yes">{text.yes}</option>
+                <option value="no">{text.no}</option>
+              </select>
+            </label>
+          ) : (
+            <label className="field">
+              <span>{nextQuestion.question[language]}</span>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              />
+            </label>
+          )}
+          {error && <p className="error-message" role="alert">{error}</p>}
+          <button className="primary-button" disabled={busy} onClick={() => void advanceQuestion()}>
+            {busy ? text.working : text.continue}
+          </button>
         </div>
       )}
 
-      {issue === "unpaid_epf_etf" && (
-        <div className="form-grid">
-          <label className="field">
-            <span>{text.epfPaid}</span>
-            <select value={answers.epf_paid_by_employer ?? ""} onChange={(event) => setAnswer("epf_paid_by_employer", event.target.value)}>
-              <option value="">—</option>
-              <option value="yes">{text.yes}</option>
-              <option value="no">{text.no}</option>
-            </select>
-          </label>
-          {fieldInput("months_unpaid", text.monthsUnpaid, "number", 0)}
-        </div>
+      {nextQuestion?.done && (issue === "unpaid_overtime" || issue === "unpaid_epf_etf") && (
+        <label className="field optional-claim-field">
+          <span>{text.claimedAmount}</span>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={answers.claimed_amount ?? ""}
+            onChange={(event) => setAnswer("claimed_amount", event.target.value)}
+          />
+        </label>
       )}
-
-      {issue !== "wrongful_termination" && issue !== "unknown" &&
-        fieldInput("claimed_amount", text.claimedAmount, "number", 0)}
 
       <div className="upload-panel">
         <label className="field">
@@ -290,9 +319,11 @@ export default function WorkerApp({ language, text }: Props) {
       </div>
 
       {error && <p className="error-message" role="alert">{error}</p>}
-      <button className="primary-button" disabled={busy} onClick={submit}>
-        {busy ? text.working : text.submitCase}
-      </button>
+      {nextQuestion?.done && (
+        <button className="primary-button" disabled={busy} onClick={submit}>
+          {busy ? text.working : text.submitCase}
+        </button>
+      )}
     </section>
   );
 }

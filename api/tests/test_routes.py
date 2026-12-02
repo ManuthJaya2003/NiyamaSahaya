@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -18,10 +19,22 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
-def create_session(client):
-    response = client.post("/api/sessions", json={"language": "en", "consent": True})
+def create_session(client, issue_type="unknown", language="en"):
+    response = client.post(
+        "/api/sessions",
+        json={"language": language, "consent": True, "issue_type": issue_type},
+    )
     assert response.status_code == 201
     return response.json()["session_id"]
+
+
+def answer_overtime_questions(client, session_id):
+    for fact, value in (("sector", "shop"), ("weekly_hours", 48), ("overtime_hours_month", 12)):
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
 
 
 def test_session_requires_consent(client):
@@ -29,21 +42,144 @@ def test_session_requires_consent(client):
     assert response.status_code == 422
 
 
+def test_sqlite_store_migrates_existing_sessions_with_default_issue(tmp_path):
+    database = tmp_path / "existing.sqlite3"
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            CREATE TABLE sessions (
+                session_id TEXT PRIMARY KEY,
+                language TEXT NOT NULL,
+                facts TEXT NOT NULL DEFAULT '{}',
+                evidence TEXT NOT NULL DEFAULT '[]',
+                submitted INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO sessions (session_id, language) VALUES (?, ?)",
+            ("existing-session", "en"),
+        )
+
+    session = SQLiteStore(database).get_session("existing-session")
+
+    assert session is not None
+    assert session["issue_type"] == "unknown"
+    assert session["facts"] == {}
+
+
 def test_answer_endpoint_stores_only_whitelisted_facts(client):
-    session_id = create_session(client)
+    session_id = create_session(client, issue_type="unpaid_overtime")
 
     response = client.post(
         f"/api/sessions/{session_id}/answers",
-        json={"fact": "weekly_hours", "value": "48"},
+        json={"fact": "sector", "value": "shop"},
     )
 
     assert response.status_code == 200
-    assert response.json()["facts"] == {"weekly_hours": 48.0}
+    assert response.json()["facts"] == {"sector": "shop"}
+    wrong_question = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "overtime_hours_month", "value": 12},
+    )
+    assert wrong_question.status_code == 409
     rejected = client.post(
         f"/api/sessions/{session_id}/answers",
         json={"fact": "nic_number", "value": "199012345678"},
     )
     assert rejected.status_code == 422
+
+
+def test_overtime_session_returns_localized_questions_and_advances(client):
+    session = client.post(
+        "/api/sessions",
+        json={"language": "si", "consent": True, "issue_type": "unpaid_overtime"},
+    ).json()
+    session_id = session["session_id"]
+
+    assert session["next_question"]["fact"] == "sector"
+    assert session["next_question"]["question"]["si"]
+    assert session["next_question"]["done"] is False
+
+    answers = [
+        ("sector", "shop", "weekly_hours"),
+        ("weekly_hours", 48, "overtime_hours_month"),
+        ("overtime_hours_month", 12, None),
+    ]
+    for fact, value, expected_next in answers:
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
+        question = response.json()["next_question"]
+        assert question["fact"] == expected_next
+        assert question["done"] is (expected_next is None)
+
+
+def test_epf_session_requires_relevant_answers_before_submission(client):
+    session_id = create_session(client, issue_type="unpaid_epf_etf")
+    first = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_epf_etf"},
+    )
+    assert first.status_code == 409
+    assert "epf_paid_by_employer" in first.json()["detail"]
+
+    expected_questions = [
+        ("epf_paid_by_employer", "no", "etf_paid_by_employer"),
+        ("etf_paid_by_employer", "yes", "months_unpaid"),
+        ("months_unpaid", 2, None),
+    ]
+    for fact, value, expected_next in expected_questions:
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
+        assert response.json()["next_question"]["fact"] == expected_next
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_epf_etf"},
+    )
+    assert submitted.status_code == 200
+    assert submitted.json()["case"]["facts"] == {
+        "epf_paid_by_employer": False,
+        "etf_paid_by_employer": True,
+        "months_unpaid": 2.0,
+    }
+
+
+def test_session_issue_type_cannot_be_changed_during_submission(client):
+    session_id = create_session(client, issue_type="unpaid_overtime")
+
+    response = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_epf_etf"},
+    )
+
+    assert response.status_code == 409
+    assert "does not match" in response.json()["detail"]
+
+
+def test_optional_claim_amount_can_be_added_after_required_questions(client):
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    answer_overtime_questions(client, session_id)
+
+    answer = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "claimed_amount", "value": "15000"},
+    )
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_overtime"},
+    )
+
+    assert answer.status_code == 200
+    assert answer.json()["next_question"]["done"] is True
+    assert submitted.status_code == 200
+    assert submitted.json()["case"]["facts"]["claimed_amount"] == 15000.0
 
 
 def test_rules_route_returns_empty_for_drafts_but_never_exposes_them(client):
@@ -123,7 +259,8 @@ def test_live_token_is_short_lived_and_constrained_to_the_record_answer_tool(
 
 
 def test_submit_creates_officer_case_without_approved_rules(client):
-    session_id = create_session(client)
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    answer_overtime_questions(client, session_id)
 
     response = client.post(
         f"/api/sessions/{session_id}/submit",
@@ -142,7 +279,8 @@ def test_submit_creates_officer_case_without_approved_rules(client):
 
 
 def test_officer_actions_require_reason_and_required_values(client):
-    session_id = create_session(client)
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    answer_overtime_questions(client, session_id)
     case_response = client.post(
         f"/api/sessions/{session_id}/submit",
         json={"issue_type": "unpaid_overtime"},
@@ -172,7 +310,15 @@ def test_officer_actions_require_reason_and_required_values(client):
 
 @pytest.mark.parametrize("value", ["NaN", "Infinity"])
 def test_answer_endpoint_rejects_non_finite_numbers(client, value):
-    session_id = create_session(client)
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "sector", "value": "shop"},
+    )
+    client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "weekly_hours", "value": 40},
+    )
 
     response = client.post(
         f"/api/sessions/{session_id}/answers",

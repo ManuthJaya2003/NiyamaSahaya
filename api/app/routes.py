@@ -23,6 +23,7 @@ from app.engine.answers import (
 )
 from app.engine.loader import RULES_DIR, load_pack
 from app.schemas.case import Case, Evidence, OfficerAction
+from app.schemas.rule import Question
 from app.schemas.session import (
     AnswerIn,
     CasePatch,
@@ -42,6 +43,52 @@ store = SQLiteStore()
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 PACK_NAME = re.compile(r"^[a-z0-9_-]+$")
+RULES_FOR_ISSUE = {
+    "unpaid_overtime": {"overtime"},
+    "unpaid_epf_etf": {"epf_employer", "epf_employee", "etf_employer"},
+}
+INTAKE_QUESTIONS = {
+    "unpaid_overtime": [
+        Question(
+            fact="sector",
+            en="What type of workplace do you work in?",
+            si="ඔබ සේවය කරන්නේ කුමන ආකාරයේ සේවා ස්ථානයකද?",
+            ta="நீங்கள் எந்த வகையான பணியிடத்தில் வேலை செய்கிறீர்கள்?",
+        ),
+        Question(
+            fact="weekly_hours",
+            en="How many hours do you work in a normal week?",
+            si="සාමාන්‍ය සතියක ඔබ පැය කීයක් වැඩ කරනවාද?",
+            ta="ஒரு வழக்கமான வாரத்தில் எத்தனை மணிநேரம் வேலை செய்கிறீர்கள்?",
+        ),
+        Question(
+            fact="overtime_hours_month",
+            en="How many overtime hours have not been paid this month?",
+            si="මෙම මාසයේ නොගෙවූ අතිකාල පැය ගණන කීයද?",
+            ta="இந்த மாதம் செலுத்தப்படாத மேலதிக நேர மணிநேரம் எத்தனை?",
+        ),
+    ],
+    "unpaid_epf_etf": [
+        Question(
+            fact="epf_paid_by_employer",
+            en="Has your employer paid your EPF contributions?",
+            si="ඔබගේ සේවායෝජකයා EPF දායක මුදල් ගෙවා තිබේද?",
+            ta="உங்கள் பணியமர்த்துநர் EPF பங்களிப்புகளைச் செலுத்தியுள்ளாரா?",
+        ),
+        Question(
+            fact="etf_paid_by_employer",
+            en="Has your employer paid your ETF contributions?",
+            si="ඔබගේ සේවායෝජකයා ETF දායක මුදල් ගෙවා තිබේද?",
+            ta="உங்கள் பணியமர்த்துநர் ETF பங்களிப்புகளைச் செலுத்தியுள்ளாரா?",
+        ),
+        Question(
+            fact="months_unpaid",
+            en="For how many months have contributions been unpaid?",
+            si="දායක මුදල් නොගෙවා ඇති මාස ගණන කීයද?",
+            ta="எத்தனை மாதங்களாக பங்களிப்புகள் செலுத்தப்படவில்லை?",
+        ),
+    ],
+}
 
 
 def _session_or_404(session_id: str) -> dict[str, Any]:
@@ -61,6 +108,20 @@ def _approved_rules(pack: str):
     if not pack_dir.is_dir() and not draft_path.is_file():
         raise HTTPException(status_code=404, detail="Rule pack not found")
     return load_pack(pack)
+
+
+def _next_question(session: dict[str, Any]):
+    relevant_calculations = RULES_FOR_ISSUE.get(session["issue_type"], set())
+    rules = [
+        rule
+        for rule in _approved_rules("labour")
+        if rule.calculation.type in relevant_calculations
+    ]
+    return next_question(
+        session["facts"],
+        rules,
+        INTAKE_QUESTIONS.get(session["issue_type"], []),
+    )
 
 
 def _parse_corrections(raw: str) -> dict[str, float | int | str | None]:
@@ -107,20 +168,41 @@ def get_rules(pack: str) -> dict[str, Any]:
 @router.post("/sessions", response_model=SessionOut, status_code=201)
 def create_session(payload: SessionCreate) -> SessionOut:
     session_id = str(uuid4())
-    store.create_session(session_id, payload.language)
-    return SessionOut(session_id=session_id, language=payload.language)
+    session = store.create_session(session_id, payload.language, payload.issue_type)
+    return SessionOut(
+        session_id=session_id,
+        language=payload.language,
+        issue_type=payload.issue_type,
+        next_question=_next_question(session),
+    )
 
 
 @router.post("/sessions/{session_id}/answers")
 def answer_session(session_id: str, payload: AnswerIn) -> dict[str, Any]:
     session = _session_or_404(session_id)
     try:
-        session["facts"] = record_answer(session["facts"], payload.fact, payload.value)
+        facts = record_answer(session["facts"], payload.fact, payload.value)
     except AnswerError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    current_question = _next_question(session)
+    optional_facts = {"claimed_amount"}
+    accepted = (
+        payload.fact in optional_facts
+        if current_question.done
+        else payload.fact == current_question.fact
+    )
+    if not accepted:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Only optional claim details can be added after the intake is complete"
+                if current_question.done
+                else f"Answer the current question first: {current_question.fact}"
+            ),
+        )
+    session["facts"] = facts
     store.update_session(session)
-    rules = _approved_rules("labour")
-    question = next_question(session["facts"], rules)
+    question = _next_question(session)
     return {"facts": session["facts"], "next_question": question.model_dump(mode="json")}
 
 
@@ -194,7 +276,19 @@ async def upload_document(
 @router.post("/sessions/{session_id}/submit", response_model=SubmitOut)
 def submit_session(session_id: str, payload: SessionSubmit) -> SubmitOut:
     session = _session_or_404(session_id)
-    rules = _approved_rules("labour")
+    if payload.issue_type != session["issue_type"]:
+        raise HTTPException(status_code=409, detail="Issue type does not match this session")
+    question = _next_question(session)
+    if not question.done:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Answer the next question before submitting: {question.fact}",
+        )
+    rules = [
+        rule
+        for rule in _approved_rules("labour")
+        if rule.calculation.type in RULES_FOR_ISSUE.get(session["issue_type"], set())
+    ]
     settings = get_settings()
     generate_text = gemini_text() if settings.gemini_api_key else None
     result = run_triage(
@@ -203,7 +297,7 @@ def submit_session(session_id: str, payload: SessionSubmit) -> SubmitOut:
         facts=session["facts"],
         evidence=[Evidence.model_validate(item) for item in session["evidence"]],
         rules=rules,
-        issue_type=payload.issue_type,
+        issue_type=session["issue_type"],
         generate_text=generate_text,
     )
     store.save_case(result.case)
