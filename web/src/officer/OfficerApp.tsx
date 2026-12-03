@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
+import { parsePriorityScore } from "./actionValidation";
 import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
 
 interface Props {
@@ -43,6 +44,12 @@ export default function OfficerApp({ text }: Props) {
     );
   }, [filteredCases]);
 
+  useEffect(() => {
+    setReason("");
+    setNewDesk("general");
+    setNewScore("50");
+  }, [selectedId]);
+
   const refresh = useCallback(async () => {
     setError("");
     try {
@@ -60,7 +67,12 @@ export default function OfficerApp({ text }: Props) {
 
   async function act(action: "accept" | "request_documents" | "reroute" | "override") {
     if (!selected || !reason.trim()) {
-      setError("Enter a reason before applying an action.");
+      setError(text.reasonRequired);
+      return;
+    }
+    const priorityScore = action === "override" ? parsePriorityScore(newScore) : null;
+    if (action === "override" && priorityScore === null) {
+      setError(text.priorityScoreRange);
       return;
     }
     setBusy(true);
@@ -70,10 +82,12 @@ export default function OfficerApp({ text }: Props) {
         action,
         reason: reason.trim(),
         ...(action === "reroute" ? { new_desk: newDesk } : {}),
-        ...(action === "override" ? { new_priority_score: Number(newScore) } : {}),
+        ...(priorityScore !== null ? { new_priority_score: priorityScore } : {}),
       });
       setCases((current) => current.map((item) => item.case_id === updated.case_id ? updated : item));
       setReason("");
+      setNewDesk("general");
+      setNewScore("50");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not update the case.");
     } finally {
@@ -246,7 +260,7 @@ export default function OfficerApp({ text }: Props) {
             <div className="officer-actions no-print">
               <label className="field">
                 <span>{text.reason}</span>
-                <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
+                <textarea disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
               </label>
               <div className="action-buttons">
                 <button className="secondary-button" disabled={busy} onClick={() => void act("accept")}>{text.accept}</button>
@@ -254,14 +268,14 @@ export default function OfficerApp({ text }: Props) {
               </div>
               <label className="field">
                 <span>{text.newDesk}</span>
-                <select value={newDesk} onChange={(event) => setNewDesk(event.target.value as Desk)}>
+                <select disabled={busy} value={newDesk} onChange={(event) => setNewDesk(event.target.value as Desk)}>
                   {desks.map((desk) => <option value={desk} key={desk}>{desk}</option>)}
                 </select>
               </label>
               <button className="secondary-button" disabled={busy} onClick={() => void act("reroute")}>{text.reroute}</button>
               <label className="field">
                 <span>{text.newScore}</span>
-                <input type="number" min={0} max={100} value={newScore} onChange={(event) => setNewScore(event.target.value)} />
+                <input disabled={busy} type="number" min={0} max={100} value={newScore} onChange={(event) => setNewScore(event.target.value)} />
               </label>
               <button className="secondary-button" disabled={busy} onClick={() => void act("override")}>{text.override}</button>
             </div>
