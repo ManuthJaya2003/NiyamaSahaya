@@ -136,7 +136,19 @@ export default function OfficerApp({ text }: Props) {
           </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
           {cases.length > 0 && filteredCases.length === 0 && (
-            <p className="muted">{text.noMatchingCases}</p>
+            <div className="case-empty-filter">
+              <p className="muted">{text.noMatchingCases}</p>
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("all");
+                  setDeskFilter("all");
+                }}
+              >
+                {text.clearFilters}
+              </button>
+            </div>
           )}
           {filteredCases.map((item) => (
             <button

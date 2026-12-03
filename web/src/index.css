@@ -129,6 +129,8 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 .case-list, .case-detail { background: #fff; border: 1px solid #e0e8e8; border-radius: 14px; }
 .case-list { overflow: hidden; }
 .case-list-controls { display: grid; gap: 12px; padding: 14px; border-bottom: 1px solid #edf1f1; }
+.case-empty-filter { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+.case-empty-filter .muted { margin: 0; }
 .case-row {
   display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 15px;
   text-align: left; color: #344a56; background: #fff; border: 0; border-bottom: 1px solid #edf1f1;

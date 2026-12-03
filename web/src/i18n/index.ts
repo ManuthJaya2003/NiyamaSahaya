@@ -58,6 +58,7 @@ export const messages = {
     filterByStatus: "Filter by status",
     filterByDesk: "Filter by desk",
     noMatchingCases: "No cases match these filters.",
+    clearFilters: "Clear filters",
     priorityOrder: "Highest priority first",
     caseStatuses: {
       all: "All statuses",
@@ -166,6 +167,7 @@ export const messages = {
     filterByStatus: "තත්ත්වය අනුව පෙරන්න",
     filterByDesk: "අංශය අනුව පෙරන්න",
     noMatchingCases: "මෙම පෙරහන්වලට ගැළපෙන නඩු නැත.",
+    clearFilters: "පෙරහන් ඉවත් කරන්න",
     priorityOrder: "ඉහළම ප්‍රමුඛතාව පළමුව",
     caseStatuses: {
       all: "සියලු තත්ත්ව",
@@ -274,6 +276,7 @@ export const messages = {
     filterByStatus: "நிலைப்படி வடிகட்டவும்",
     filterByDesk: "பிரிவின்படி வடிகட்டவும்",
     noMatchingCases: "இந்த வடிகட்டிகளுக்கு வழக்குகள் எதுவும் பொருந்தவில்லை.",
+    clearFilters: "வடிகட்டிகளை அழிக்கவும்",
     priorityOrder: "அதிக முன்னுரிமை முதலில்",
     caseStatuses: {
       all: "அனைத்து நிலைகளும்",
