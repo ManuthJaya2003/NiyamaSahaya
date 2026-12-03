@@ -202,6 +202,45 @@ export default function WorkerApp({ language, text }: Props) {
         <p className="case-reference">{text.caseId}: {result.case_id}</p>
         {result.verdict.rule_ids.length === 0 && <div className="notice">{text.ruleNotice}</div>}
         <p className="explanation">{result.explanation}</p>
+        {Object.keys(result.facts).length > 0 && (
+          <div className="notice">
+            <strong>{text.caseSummary}</strong>
+            <dl className="case-facts">
+              {Object.entries(result.facts).map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name.replaceAll("_", " ")}</dt>
+                  <dd>{typeof value === "boolean" ? (value ? text.yes : text.no) : String(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {result.evidence.map((item, index) => (
+          <div className="notice" key={`${item.type}-${index}`}>
+            <strong>
+              {item.type.replaceAll("_", " ")}
+              {item.confirmed_by_user && ` · ${text.confirmedByYou}`}
+            </strong>
+            <ul>
+              {Object.entries(item.fields).map(([name, value]) => (
+                <li key={name}>{fieldLabels[name] ?? name.replaceAll("_", " ")}: {value ?? "—"}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {(result.calculation.computed !== null || result.calculation.gap !== null) && (
+          <div className="notice">
+            <strong>{text.calculation}</strong>
+            <ul>
+              {result.calculation.computed !== null && (
+                <li>{text.computedAmount}: LKR {result.calculation.computed.toFixed(2)}</li>
+              )}
+              {result.calculation.gap !== null && (
+                <li>{text.unpaidDifference}: LKR {result.calculation.gap.toFixed(2)}</li>
+              )}
+            </ul>
+          </div>
+        )}
         {result.citations.length > 0 && (
           <div className="notice">
             <strong>{text.citations}</strong>
@@ -222,7 +261,10 @@ export default function WorkerApp({ language, text }: Props) {
           </div>
         )}
         <p className="disclaimer">{text.disclaimer}</p>
-        <button className="secondary-button" onClick={() => window.location.reload()}>{text.newCase}</button>
+        <div className="result-actions no-print">
+          <button className="secondary-button" onClick={() => window.print()}>{text.printCase}</button>
+          <button className="secondary-button" onClick={() => window.location.reload()}>{text.newCase}</button>
+        </div>
       </section>
     );
   }

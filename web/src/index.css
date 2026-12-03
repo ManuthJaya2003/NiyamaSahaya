@@ -112,6 +112,7 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 .explanation { color: #40545e; line-height: 1.65; }
 .disclaimer { margin-top: 22px; color: #667880; font-size: 13px; line-height: 1.55; }
 .result-card .secondary-button { margin-top: 8px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .offline-banner { padding: 10px 24px; text-align: center; color: #783e00; background: #fff3d8; font-size: 13px; }
 .app-footer {
   display: flex; justify-content: space-between; gap: 16px; padding: 18px clamp(16px, 5vw, 64px);
@@ -162,4 +163,16 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 @media (max-width: 400px) {
   .role-switch button { padding: 8px; font-size: 12px; }
   .extraction-fields, .case-facts { grid-template-columns: 1fr; }
+}
+
+@media print {
+  @page { margin: 18mm; }
+  body { min-width: 0; background: #fff; }
+  .app-header, .offline-banner, .app-footer, .no-print { display: none !important; }
+  .page-content { width: 100%; margin: 0; padding: 0; }
+  .worker-card.result-card {
+    width: 100%; max-width: none; margin: 0; padding: 0;
+    border: 0; border-radius: 0; box-shadow: none;
+  }
+  .result-card .notice { break-inside: avoid; color: #222; background: #fff; border-color: #bbb; }
 }
