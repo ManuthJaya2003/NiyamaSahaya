@@ -49,7 +49,13 @@ export interface CaseRecord {
   desk: Desk;
   status: CaseStatus;
   explanation: string | null;
-  audit: Array<{ action: string; reason: string; new_desk?: Desk; new_priority_score?: number }>;
+  audit: Array<{
+    action: string;
+    reason: string;
+    new_desk?: Desk | null;
+    new_priority_score?: number | null;
+    created_at: string | null;
+  }>;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

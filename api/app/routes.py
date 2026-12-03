@@ -23,7 +23,7 @@ from app.engine.answers import (
     record_answer,
 )
 from app.engine.loader import RULES_DIR, load_pack
-from app.schemas.case import Case, Evidence, OfficerAction
+from app.schemas.case import AuditEntry, Case, Evidence, OfficerAction
 from app.schemas.rule import Question
 from app.schemas.session import (
     AnswerIn,
@@ -344,7 +344,7 @@ def update_case(case_id: str, payload: CasePatch) -> Case:
         raise HTTPException(status_code=422, detail="A priority score is required to override")
 
     action: OfficerAction = payload
-    case.audit.append(action)
+    case.audit.append(AuditEntry(**action.model_dump(), created_at=datetime.now(UTC)))
     if action.action == "accept":
         case.status = "accepted"
     elif action.action == "request_documents":

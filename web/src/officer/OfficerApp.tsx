@@ -267,7 +267,11 @@ export default function OfficerApp({ text }: Props) {
                 <ol>
                   {[...selected.audit].reverse().map((entry, index) => (
                     <li key={`${entry.action}-${index}`}>
-                      <strong>{entry.action.replaceAll("_", " ")}</strong>: {entry.reason}
+                      <strong>{entry.action.replaceAll("_", " ")}</strong>
+                      {entry.created_at && (
+                        <> · <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString()}</time></>
+                      )}
+                      : {entry.reason}
                       {entry.new_desk && <> · {text.desk}: {entry.new_desk}</>}
                       {entry.new_priority_score != null && (
                         <> · {text.newScore}: {entry.new_priority_score}</>

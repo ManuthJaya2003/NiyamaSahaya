@@ -1,5 +1,6 @@
 """Case record contract shared by the triage pipeline, the API and the officer desk."""
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -49,6 +50,10 @@ class OfficerAction(BaseModel):
     new_priority_score: int | None = Field(default=None, ge=0, le=100)
 
 
+class AuditEntry(OfficerAction):
+    created_at: datetime | None = None
+
+
 class Case(BaseModel):
     case_id: str
     language: Language
@@ -64,4 +69,4 @@ class Case(BaseModel):
     status: CaseStatus = "new"
     # Wording for the worker. Display only: code never reads it back.
     explanation: str | None = None
-    audit: list[OfficerAction] = []
+    audit: list[AuditEntry] = []
