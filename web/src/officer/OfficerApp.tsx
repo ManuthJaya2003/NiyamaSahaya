@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
 import { parsePriorityScore } from "./actionValidation";
-import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
+import {
+  filterCases,
+  HIGH_PRIORITY_THRESHOLD,
+  sortCasesByPriority,
+  summarizeCases,
+  type PriorityFilter,
+} from "./caseFilters";
 
 interface Props {
   text: Messages;
@@ -24,14 +30,17 @@ export default function OfficerApp({ text }: Props) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<CaseStatus | "all">("all");
   const [deskFilter, setDeskFilter] = useState<Desk | "all">("all");
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all");
   const [reason, setReason] = useState("");
   const [newDesk, setNewDesk] = useState<Desk>("general");
   const [newScore, setNewScore] = useState("50");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const filteredCases = useMemo(
-    () => sortCasesByPriority(filterCases(cases, search, statusFilter, deskFilter)),
-    [cases, search, statusFilter, deskFilter],
+    () => sortCasesByPriority(
+      filterCases(cases, search, statusFilter, deskFilter, priorityFilter),
+    ),
+    [cases, search, statusFilter, deskFilter, priorityFilter],
   );
   const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
@@ -146,6 +155,16 @@ export default function OfficerApp({ text }: Props) {
                 ))}
               </select>
             </label>
+            <label className="field">
+              <span>{text.filterByPriority}</span>
+              <select
+                value={priorityFilter}
+                onChange={(event) => setPriorityFilter(event.target.value as PriorityFilter)}
+              >
+                <option value="all">{text.allPriorities}</option>
+                <option value="high">{text.highPriorityOnly} (≥{HIGH_PRIORITY_THRESHOLD})</option>
+              </select>
+            </label>
             <small className="muted">{text.priorityOrder}</small>
           </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
@@ -158,6 +177,7 @@ export default function OfficerApp({ text }: Props) {
                   setSearch("");
                   setStatusFilter("all");
                   setDeskFilter("all");
+                  setPriorityFilter("all");
                 }}
               >
                 {text.clearFilters}
@@ -172,7 +192,7 @@ export default function OfficerApp({ text }: Props) {
             >
               <span className="case-row-top">
                 <strong>{item.case_id.slice(0, 8)}</strong>
-                <span className={`priority-pill ${item.priority.score >= 50 ? "high" : ""}`}>
+                <span className={`priority-pill ${item.priority.score >= HIGH_PRIORITY_THRESHOLD ? "high" : ""}`}>
                   {text.priority} {item.priority.score}
                 </span>
               </span>
