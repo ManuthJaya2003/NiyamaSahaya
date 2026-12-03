@@ -146,6 +146,11 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
   display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 12px;
   color: #344a56; cursor: pointer; font-size: 13px; font-weight: 650;
 }
+.case-filters summary::after {
+  width: 8px; height: 8px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  content: ""; flex: 0 0 auto; transform: rotate(45deg); transition: transform 150ms ease;
+}
+.case-filters[open] summary::after { transform: rotate(225deg); }
 .filter-count { display: inline-grid; min-width: 22px; min-height: 22px; place-items: center; border-radius: 50%; color: #075c53; background: #e8f4f1; font-size: 11px; }
 .case-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 12px 12px; }
 .case-filter-grid .clear-queue-filters { grid-column: 1 / -1; justify-self: start; }
