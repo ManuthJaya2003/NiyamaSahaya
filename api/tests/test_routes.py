@@ -9,6 +9,7 @@ from app.main import app
 from app.routes import get_settings
 from app.store.sqlite import SQLiteStore
 from fastapi.testclient import TestClient
+from google.genai import errors
 
 
 @pytest.fixture
@@ -235,10 +236,7 @@ def test_live_token_is_short_lived_and_constrained_to_the_record_answer_tool(
 
         def create(self, *, config):
             self.config = config
-            return SimpleNamespace(
-                name="ephemeral-token",
-                expire_time="2026-12-02T13:00:00Z",
-            )
+            return SimpleNamespace(name="ephemeral-token")
 
     auth_tokens = AuthTokens()
     monkeypatch.setattr(
@@ -251,11 +249,49 @@ def test_live_token_is_short_lived_and_constrained_to_the_record_answer_tool(
 
     assert response.status_code == 200
     assert response.json()["token"] == "ephemeral-token"
+    assert response.json()["expires_at"] == auth_tokens.config.expire_time.isoformat().replace(
+        "+00:00", "Z"
+    )
     assert response.json()["model"] == settings.model_live
     assert auth_tokens.config.uses == 1
     constraint = auth_tokens.config.live_connect_constraints
     assert constraint.model == settings.model_live
     assert constraint.config.tools[0].function_declarations[0].name == "record_answer"
+
+
+@pytest.mark.parametrize(
+    ("status_code", "expected_detail"),
+    [
+        (403, "Gemini rejected the server API key or project access."),
+        (400, "Gemini rejected the Live API model or token configuration."),
+        (429, "Gemini Live API quota was exceeded."),
+    ],
+)
+def test_live_token_reports_actionable_upstream_error_without_logging_secrets(
+    client, monkeypatch, caplog, status_code, expected_detail
+):
+    settings = replace(get_settings(), gemini_api_key="test-key-must-not-be-logged")
+    monkeypatch.setattr(routes, "get_settings", lambda: settings)
+
+    class AuthTokens:
+        def create(self, *, config):
+            raise errors.APIError(
+                status_code,
+                {"error": {"message": "provider response contains details"}},
+            )
+
+    monkeypatch.setattr(
+        routes.genai,
+        "Client",
+        lambda **kwargs: SimpleNamespace(auth_tokens=AuthTokens()),
+    )
+
+    response = client.post("/api/live-token", json={"language": "en"})
+
+    assert response.status_code == 502
+    assert response.json()["detail"].startswith(expected_detail)
+    assert "test-key-must-not-be-logged" not in caplog.text
+    assert f"HTTP status {status_code}" in caplog.text
 
 
 def test_submit_creates_officer_case_without_approved_rules(client):

@@ -1,6 +1,7 @@
 """HTTP routes for the worker app and officer desk."""
 
 import json
+import logging
 import math
 import re
 from datetime import UTC, datetime, timedelta
@@ -39,6 +40,7 @@ from app.schemas.session import (
 from app.store.sqlite import SQLiteStore
 
 router = APIRouter(prefix="/api")
+logger = logging.getLogger(__name__)
 store = SQLiteStore()
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -343,6 +345,7 @@ def create_live_token(payload: LiveTokenIn) -> LiveTokenOut:
     if not settings.gemini_api_key:
         raise HTTPException(status_code=503, detail="Live voice is not configured on the server")
     now = datetime.now(UTC)
+    expires_at = now + timedelta(minutes=30)
     language_name = {"en": "English", "si": "Sinhala", "ta": "Tamil"}[payload.language]
     system_instruction = (
         f"You are a careful assistant helping a Sri Lankan worker prepare a labour complaint. "
@@ -370,7 +373,7 @@ def create_live_token(payload: LiveTokenIn) -> LiveTokenOut:
         token = client.auth_tokens.create(
             config=types.CreateAuthTokenConfig(
                 uses=1,
-                expire_time=now + timedelta(minutes=30),
+                expire_time=expires_at,
                 new_session_expire_time=now + timedelta(minutes=1),
                 live_connect_constraints=types.LiveConnectConstraints(
                     model=settings.model_live,
@@ -379,11 +382,29 @@ def create_live_token(payload: LiveTokenIn) -> LiveTokenOut:
             )
         )
     except errors.APIError as exc:
-        raise HTTPException(status_code=502, detail="Could not create a Live API token") from exc
-    if not token.name or not token.expire_time:
+        logger.warning(
+            "Gemini Live token request failed with HTTP status %s",
+            exc.code,
+        )
+        if exc.code in {401, 403}:
+            detail = (
+                "Gemini rejected the server API key or project access. Check that the key "
+                "is valid and that the project can use the Gemini Live API."
+            )
+        elif exc.code == 400:
+            detail = (
+                "Gemini rejected the Live API model or token configuration. Check MODEL_LIVE "
+                "and the Live API settings."
+            )
+        elif exc.code == 429:
+            detail = "Gemini Live API quota was exceeded. Check the project's quota and billing."
+        else:
+            detail = f"Gemini Live token request failed with HTTP status {exc.code}."
+        raise HTTPException(status_code=502, detail=detail) from exc
+    if not token.name:
         raise HTTPException(status_code=502, detail="Live API returned an incomplete token")
     return LiveTokenOut(
         token=token.name,
-        expires_at=str(token.expire_time),
+        expires_at=expires_at.isoformat().replace("+00:00", "Z"),
         model=settings.model_live,
     )
