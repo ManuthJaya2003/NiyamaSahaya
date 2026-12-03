@@ -50,7 +50,7 @@ export interface CaseRecord {
   status: CaseStatus;
   explanation: string | null;
   audit: Array<{
-    action: string;
+    action: "accept" | "request_documents" | "reroute" | "override";
     reason: string;
     new_desk?: Desk | null;
     new_priority_score?: number | null;

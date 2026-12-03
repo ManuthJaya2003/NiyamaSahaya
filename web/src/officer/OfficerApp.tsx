@@ -25,6 +25,12 @@ const statuses: CaseStatus[] = [
 ];
 
 export default function OfficerApp({ text }: Props) {
+  const auditActionLabels = {
+    accept: text.accept,
+    request_documents: text.requestDocs,
+    reroute: text.reroute,
+    override: text.override,
+  };
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
@@ -267,12 +273,12 @@ export default function OfficerApp({ text }: Props) {
                 <ol>
                   {[...selected.audit].reverse().map((entry, index) => (
                     <li key={`${entry.action}-${index}`}>
-                      <strong>{entry.action.replaceAll("_", " ")}</strong>
+                      <strong>{auditActionLabels[entry.action]}</strong>
                       {entry.created_at && (
                         <> · <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString()}</time></>
                       )}
                       : {entry.reason}
-                      {entry.new_desk && <> · {text.desk}: {entry.new_desk}</>}
+                      {entry.new_desk && <> · {text.desk}: {text.caseDesks[entry.new_desk]}</>}
                       {entry.new_priority_score != null && (
                         <> · {text.newScore}: {entry.new_priority_score}</>
                       )}
