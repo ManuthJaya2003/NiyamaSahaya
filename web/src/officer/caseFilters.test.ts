@@ -41,6 +41,13 @@ describe("officer case filters", () => {
     ).toEqual(["epf-0002"]);
   });
 
+  it("filters high-priority cases at the same threshold used by the queue", () => {
+    const thresholdCase = { ...cases[0], case_id: "threshold-0050", priority: { score: 50 } };
+
+    expect(filterCases([...cases, thresholdCase], "", "all", "all", "high").map((item) => item.case_id))
+      .toEqual(["epf-0002", "term-0003", "threshold-0050"]);
+  });
+
   it("returns no cases when filters do not match", () => {
     expect(filterCases(cases, "not-found", "all", "all")).toEqual([]);
   });

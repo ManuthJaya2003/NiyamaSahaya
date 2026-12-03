@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
-import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
+import { parsePriorityScore } from "./actionValidation";
+import {
+  filterCases,
+  HIGH_PRIORITY_THRESHOLD,
+  sortCasesByPriority,
+  summarizeCases,
+  type PriorityFilter,
+} from "./caseFilters";
 
 interface Props {
   text: Messages;
@@ -18,19 +25,28 @@ const statuses: CaseStatus[] = [
 ];
 
 export default function OfficerApp({ text }: Props) {
+  const auditActionLabels = {
+    accept: text.accept,
+    request_documents: text.requestDocs,
+    reroute: text.reroute,
+    override: text.override,
+  };
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<CaseStatus | "all">("all");
   const [deskFilter, setDeskFilter] = useState<Desk | "all">("all");
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all");
   const [reason, setReason] = useState("");
   const [newDesk, setNewDesk] = useState<Desk>("general");
   const [newScore, setNewScore] = useState("50");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const filteredCases = useMemo(
-    () => sortCasesByPriority(filterCases(cases, search, statusFilter, deskFilter)),
-    [cases, search, statusFilter, deskFilter],
+    () => sortCasesByPriority(
+      filterCases(cases, search, statusFilter, deskFilter, priorityFilter),
+    ),
+    [cases, search, statusFilter, deskFilter, priorityFilter],
   );
   const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
@@ -42,6 +58,12 @@ export default function OfficerApp({ text }: Props) {
         : filteredCases[0]?.case_id ?? "",
     );
   }, [filteredCases]);
+
+  useEffect(() => {
+    setReason("");
+    setNewDesk("general");
+    setNewScore("50");
+  }, [selectedId]);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -60,7 +82,12 @@ export default function OfficerApp({ text }: Props) {
 
   async function act(action: "accept" | "request_documents" | "reroute" | "override") {
     if (!selected || !reason.trim()) {
-      setError("Enter a reason before applying an action.");
+      setError(text.reasonRequired);
+      return;
+    }
+    const priorityScore = action === "override" ? parsePriorityScore(newScore) : null;
+    if (action === "override" && priorityScore === null) {
+      setError(text.priorityScoreRange);
       return;
     }
     setBusy(true);
@@ -70,10 +97,12 @@ export default function OfficerApp({ text }: Props) {
         action,
         reason: reason.trim(),
         ...(action === "reroute" ? { new_desk: newDesk } : {}),
-        ...(action === "override" ? { new_priority_score: Number(newScore) } : {}),
+        ...(priorityScore !== null ? { new_priority_score: priorityScore } : {}),
       });
       setCases((current) => current.map((item) => item.case_id === updated.case_id ? updated : item));
       setReason("");
+      setNewDesk("general");
+      setNewScore("50");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not update the case.");
     } finally {
@@ -132,6 +161,16 @@ export default function OfficerApp({ text }: Props) {
                 ))}
               </select>
             </label>
+            <label className="field">
+              <span>{text.filterByPriority}</span>
+              <select
+                value={priorityFilter}
+                onChange={(event) => setPriorityFilter(event.target.value as PriorityFilter)}
+              >
+                <option value="all">{text.allPriorities}</option>
+                <option value="high">{text.highPriorityOnly} (≥{HIGH_PRIORITY_THRESHOLD})</option>
+              </select>
+            </label>
             <small className="muted">{text.priorityOrder}</small>
           </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
@@ -144,6 +183,7 @@ export default function OfficerApp({ text }: Props) {
                   setSearch("");
                   setStatusFilter("all");
                   setDeskFilter("all");
+                  setPriorityFilter("all");
                 }}
               >
                 {text.clearFilters}
@@ -158,7 +198,7 @@ export default function OfficerApp({ text }: Props) {
             >
               <span className="case-row-top">
                 <strong>{item.case_id.slice(0, 8)}</strong>
-                <span className={`priority-pill ${item.priority.score >= 50 ? "high" : ""}`}>
+                <span className={`priority-pill ${item.priority.score >= HIGH_PRIORITY_THRESHOLD ? "high" : ""}`}>
                   {text.priority} {item.priority.score}
                 </span>
               </span>
@@ -233,8 +273,12 @@ export default function OfficerApp({ text }: Props) {
                 <ol>
                   {[...selected.audit].reverse().map((entry, index) => (
                     <li key={`${entry.action}-${index}`}>
-                      <strong>{entry.action.replaceAll("_", " ")}</strong>: {entry.reason}
-                      {entry.new_desk && <> · {text.desk}: {entry.new_desk}</>}
+                      <strong>{auditActionLabels[entry.action]}</strong>
+                      {entry.created_at && (
+                        <> · <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString()}</time></>
+                      )}
+                      : {entry.reason}
+                      {entry.new_desk && <> · {text.desk}: {text.caseDesks[entry.new_desk]}</>}
                       {entry.new_priority_score != null && (
                         <> · {text.newScore}: {entry.new_priority_score}</>
                       )}
@@ -246,7 +290,7 @@ export default function OfficerApp({ text }: Props) {
             <div className="officer-actions no-print">
               <label className="field">
                 <span>{text.reason}</span>
-                <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
+                <textarea disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
               </label>
               <div className="action-buttons">
                 <button className="secondary-button" disabled={busy} onClick={() => void act("accept")}>{text.accept}</button>
@@ -254,14 +298,14 @@ export default function OfficerApp({ text }: Props) {
               </div>
               <label className="field">
                 <span>{text.newDesk}</span>
-                <select value={newDesk} onChange={(event) => setNewDesk(event.target.value as Desk)}>
+                <select disabled={busy} value={newDesk} onChange={(event) => setNewDesk(event.target.value as Desk)}>
                   {desks.map((desk) => <option value={desk} key={desk}>{desk}</option>)}
                 </select>
               </label>
               <button className="secondary-button" disabled={busy} onClick={() => void act("reroute")}>{text.reroute}</button>
               <label className="field">
                 <span>{text.newScore}</span>
-                <input type="number" min={0} max={100} value={newScore} onChange={(event) => setNewScore(event.target.value)} />
+                <input disabled={busy} type="number" min={0} max={100} value={newScore} onChange={(event) => setNewScore(event.target.value)} />
               </label>
               <button className="secondary-button" disabled={busy} onClick={() => void act("override")}>{text.override}</button>
             </div>

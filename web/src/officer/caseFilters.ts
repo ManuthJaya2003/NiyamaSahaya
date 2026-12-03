@@ -1,5 +1,8 @@
 import type { CaseStatus, Desk, IssueType } from "../lib/api";
 
+export const HIGH_PRIORITY_THRESHOLD = 50;
+export type PriorityFilter = "all" | "high";
+
 type FilterableCase = {
   case_id: string;
   issue_type: IssueType;
@@ -13,6 +16,7 @@ export function filterCases<T extends FilterableCase>(
   query: string,
   status: CaseStatus | "all",
   desk: Desk | "all",
+  priority: PriorityFilter = "all",
 ): T[] {
   const search = query.trim().toLowerCase();
   return cases.filter((item) => {
@@ -23,7 +27,8 @@ export function filterCases<T extends FilterableCase>(
     return (
       matchesSearch &&
       (status === "all" || item.status === status) &&
-      (desk === "all" || item.desk === desk)
+      (desk === "all" || item.desk === desk) &&
+      (priority === "all" || item.priority.score >= HIGH_PRIORITY_THRESHOLD)
     );
   });
 }
@@ -40,6 +45,6 @@ export function summarizeCases<T extends FilterableCase>(cases: readonly T[]) {
     total: cases.length,
     newCases: cases.filter((item) => item.status === "new").length,
     documentsRequested: cases.filter((item) => item.status === "documents_requested").length,
-    highPriority: cases.filter((item) => item.priority.score >= 50).length,
+    highPriority: cases.filter((item) => item.priority.score >= HIGH_PRIORITY_THRESHOLD).length,
   };
 }

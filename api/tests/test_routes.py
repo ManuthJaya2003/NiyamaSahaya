@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from dataclasses import replace
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -486,6 +487,8 @@ def test_approved_rule_worker_to_officer_journey(client, monkeypatch, tmp_path):
     assert action.status_code == 200
     assert action.json()["status"] == "accepted"
     assert action.json()["audit"][0]["reason"] == "Synthetic integration review"
+    created_at = action.json()["audit"][0]["created_at"]
+    assert datetime.fromisoformat(created_at).tzinfo is not None
     assert client.get("/api/cases").json()[0]["status"] == "accepted"
 
 
