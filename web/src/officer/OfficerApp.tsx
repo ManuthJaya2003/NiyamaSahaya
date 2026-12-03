@@ -131,6 +131,19 @@ export default function OfficerApp({ text }: Props) {
               <div className="notice"><strong>{text.missing}</strong><ul>{selected.missing_documents.map((item) => <li key={item}>{item.replaceAll("_", " ")}</li>)}</ul></div>
             )}
             {selected.explanation && <p className="explanation">{selected.explanation}</p>}
+            {selected.citations.length > 0 && (
+              <div className="notice">
+                <strong>{text.citations}</strong>
+                <ul>
+                  {selected.citations.map((citation) => (
+                    <li key={citation.rule_id}>
+                      {text.source}: {citation.source_id} · {text.clause}: {citation.clause}
+                      {citation.page != null && <> · {text.page}: {citation.page}</>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {selected.audit.length > 0 && (
               <div className="notice">
                 <strong>{text.auditHistory}</strong>

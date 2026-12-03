@@ -430,6 +430,14 @@ def test_approved_rule_worker_to_officer_journey(client, monkeypatch, tmp_path):
         "result": "supported",
         "rule_ids": ["test.overtime.shop-office"],
     }
+    assert case["citations"] == [
+        {
+            "rule_id": "test.overtime.shop-office",
+            "source_id": "synthetic-act",
+            "clause": "section 1",
+            "page": 1,
+        }
+    ]
     assert case["calculation"] == {"claimed": None, "computed": 3600.0, "gap": 3600.0}
     assert case["missing_documents"] == ["attendance_record"]
     assert case["desk"] == "wages"

@@ -18,6 +18,7 @@ from app.schemas.case import (
     Evidence,
     IssueType,
     Language,
+    RuleCitation,
     Verdict,
 )
 from app.schemas.rule import Rule
@@ -188,6 +189,16 @@ class TriageRun:
             facts=self.facts,
             evidence=self.evidence,
             verdict=self.verdict,
+            citations=[
+                RuleCitation(
+                    rule_id=rule.id,
+                    source_id=rule.citation.source_id,
+                    clause=rule.citation.clause,
+                    page=rule.citation.page,
+                )
+                for rule in self.rules
+                if rule.id in self.verdict.rule_ids
+            ],
             calculation=self.calculation,
             missing_documents=self.missing,
             priority=self.score,

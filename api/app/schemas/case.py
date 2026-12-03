@@ -24,6 +24,13 @@ class Verdict(BaseModel):
     rule_ids: list[str] = []
 
 
+class RuleCitation(BaseModel):
+    rule_id: str
+    source_id: str
+    clause: str
+    page: int | None = None
+
+
 class Calculation(BaseModel):
     claimed: float | None = None
     computed: float | None = None
@@ -49,6 +56,7 @@ class Case(BaseModel):
     facts: dict[str, Any] = {}
     evidence: list[Evidence] = []
     verdict: Verdict
+    citations: list[RuleCitation] = []
     calculation: Calculation = Calculation()
     missing_documents: list[str] = []
     priority: Priority = Priority()

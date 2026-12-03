@@ -36,6 +36,7 @@ export interface CaseRecord {
     confirmed_by_user: boolean;
   }>;
   verdict: { result: "supported" | "not_supported" | "needs_officer"; rule_ids: string[] };
+  citations: Array<{ rule_id: string; source_id: string; clause: string; page: number | null }>;
   calculation: { claimed: number | null; computed: number | null; gap: number | null };
   missing_documents: string[];
   priority: { score: number; reasons: string[] };

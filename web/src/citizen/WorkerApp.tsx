@@ -197,6 +197,19 @@ export default function WorkerApp({ language, text }: Props) {
         <p className="case-reference">{text.caseId}: {result.case_id}</p>
         {result.verdict.rule_ids.length === 0 && <div className="notice">{text.ruleNotice}</div>}
         <p className="explanation">{result.explanation}</p>
+        {result.citations.length > 0 && (
+          <div className="notice">
+            <strong>{text.citations}</strong>
+            <ul>
+              {result.citations.map((citation) => (
+                <li key={citation.rule_id}>
+                  {text.source}: {citation.source_id} · {text.clause}: {citation.clause}
+                  {citation.page != null && <> · {text.page}: {citation.page}</>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {result.missing_documents.length > 0 && (
           <div className="notice">
             <strong>{text.missing}</strong>
