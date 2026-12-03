@@ -38,6 +38,46 @@ def answer_overtime_questions(client, session_id):
         assert response.status_code == 200
 
 
+def install_approved_overtime_rule(tmp_path, monkeypatch):
+    rules_dir = tmp_path / "rules"
+    pack_dir = rules_dir / "packs" / "labour"
+    pack_dir.mkdir(parents=True)
+    pack = {
+        "pack": "labour",
+        "rules": [
+            {
+                "id": "test.overtime.shop-office",
+                "version": 1,
+                "status": "approved",
+                "scope": [
+                    {"fact": "sector", "op": "in", "value": ["shop", "office"]}
+                ],
+                "applies_if": [{"fact": "weekly_hours", "op": "gt", "value": 45}],
+                "calculation": {
+                    "type": "overtime",
+                    "multiplier": 1.5,
+                    "hours_divisor": 200,
+                },
+                "required_documents": ["payslip", "attendance_record"],
+                "citation": {
+                    "source_id": "synthetic-act",
+                    "clause": "section 1",
+                    "page": 1,
+                },
+                "question": {
+                    "fact": "weekly_hours",
+                    "en": "How many hours do you work each week?",
+                    "si": "සතියකට පැය කීයක් වැඩ කරනවාද?",
+                    "ta": "வாரத்திற்கு எத்தனை மணிநேரம் வேலை செய்கிறீர்கள்?",
+                },
+                "reviewed_by": "Synthetic test reviewer",
+            }
+        ],
+    }
+    (pack_dir / "overtime.json").write_text(json.dumps(pack), encoding="utf-8")
+    monkeypatch.setattr(routes, "RULES_DIR", rules_dir)
+
+
 def test_session_requires_consent(client):
     response = client.post("/api/sessions", json={"language": "en", "consent": False})
     assert response.status_code == 422
@@ -312,6 +352,69 @@ def test_submit_creates_officer_case_without_approved_rules(client):
         f"/api/sessions/{session_id}/submit",
         json={"issue_type": "unpaid_overtime"},
     ).status_code == 409
+
+
+def test_approved_rule_worker_to_officer_journey(client, monkeypatch, tmp_path):
+    install_approved_overtime_rule(tmp_path, monkeypatch)
+
+    created = client.post(
+        "/api/sessions",
+        json={
+            "language": "en",
+            "consent": True,
+            "issue_type": "unpaid_overtime",
+        },
+    )
+    assert created.status_code == 201
+    session_id = created.json()["session_id"]
+    question = created.json()["next_question"]
+    assert question["fact"] == "weekly_hours"
+
+    answers = [
+        ("weekly_hours", 48, "sector"),
+        ("sector", "shop", "overtime_hours_month"),
+        ("overtime_hours_month", 12, None),
+    ]
+    for fact, value, expected_fact in answers:
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
+        question = response.json()["next_question"]
+        assert question["fact"] == expected_fact
+
+    confirmed_payslip = client.post(
+        f"/api/sessions/{session_id}/documents",
+        data={"corrections": json.dumps({"basic": 40000, "ot_paid": 0})},
+    )
+    assert confirmed_payslip.status_code == 200
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_overtime"},
+    )
+    assert submitted.status_code == 200
+    case = submitted.json()["case"]
+    assert case["verdict"] == {
+        "result": "supported",
+        "rule_ids": ["test.overtime.shop-office"],
+    }
+    assert case["calculation"] == {"claimed": None, "computed": 3600.0, "gap": 3600.0}
+    assert case["missing_documents"] == ["attendance_record"]
+    assert case["desk"] == "wages"
+
+    queue = client.get("/api/cases")
+    assert queue.status_code == 200
+    assert queue.json()[0]["case_id"] == case["case_id"]
+    action = client.patch(
+        f"/api/cases/{case['case_id']}",
+        json={"action": "accept", "reason": "Synthetic integration review"},
+    )
+    assert action.status_code == 200
+    assert action.json()["status"] == "accepted"
+    assert action.json()["audit"][0]["reason"] == "Synthetic integration review"
+    assert client.get("/api/cases").json()[0]["status"] == "accepted"
 
 
 def test_officer_actions_require_reason_and_required_values(client):

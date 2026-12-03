@@ -109,7 +109,7 @@ def _approved_rules(pack: str):
     draft_path = RULES_DIR / "drafts" / f"{pack}.json"
     if not pack_dir.is_dir() and not draft_path.is_file():
         raise HTTPException(status_code=404, detail="Rule pack not found")
-    return load_pack(pack)
+    return load_pack(pack, RULES_DIR)
 
 
 def _next_question(session: dict[str, Any]):
