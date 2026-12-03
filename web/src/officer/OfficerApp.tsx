@@ -1,23 +1,46 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { fetchCases, updateCase, type CaseRecord, type Desk } from "../lib/api";
+import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
+import { filterCases } from "./caseFilters";
 
 interface Props {
   text: Messages;
 }
 
 const desks: Desk[] = ["wages", "contributions", "termination", "general"];
+const statuses: CaseStatus[] = [
+  "new",
+  "accepted",
+  "documents_requested",
+  "rerouted",
+  "overridden",
+];
 
 export default function OfficerApp({ text }: Props) {
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<CaseStatus | "all">("all");
+  const [deskFilter, setDeskFilter] = useState<Desk | "all">("all");
   const [reason, setReason] = useState("");
   const [newDesk, setNewDesk] = useState<Desk>("general");
   const [newScore, setNewScore] = useState("50");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const selected = cases.find((item) => item.case_id === selectedId);
+  const filteredCases = useMemo(
+    () => filterCases(cases, search, statusFilter, deskFilter),
+    [cases, search, statusFilter, deskFilter],
+  );
+  const selected = filteredCases.find((item) => item.case_id === selectedId);
+
+  useEffect(() => {
+    setSelectedId((current) =>
+      filteredCases.some((item) => item.case_id === current)
+        ? current
+        : filteredCases[0]?.case_id ?? "",
+    );
+  }, [filteredCases]);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -69,8 +92,45 @@ export default function OfficerApp({ text }: Props) {
       {error && <p className="error-message" role="alert">{error}</p>}
       <div className="officer-grid">
         <div className="case-list">
+          <div className="case-list-controls">
+            <label className="field">
+              <span>{text.searchCases}</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>{text.filterByStatus}</span>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as CaseStatus | "all")}
+              >
+                <option value="all">{text.caseStatuses.all}</option>
+                {statuses.map((status) => (
+                  <option value={status} key={status}>{text.caseStatuses[status]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{text.filterByDesk}</span>
+              <select
+                value={deskFilter}
+                onChange={(event) => setDeskFilter(event.target.value as Desk | "all")}
+              >
+                <option value="all">{text.caseDesks.all}</option>
+                {desks.map((desk) => (
+                  <option value={desk} key={desk}>{text.caseDesks[desk]}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
-          {cases.map((item) => (
+          {cases.length > 0 && filteredCases.length === 0 && (
+            <p className="muted">{text.noMatchingCases}</p>
+          )}
+          {filteredCases.map((item) => (
             <button
               className={`case-row ${selectedId === item.case_id ? "selected" : ""}`}
               key={item.case_id}
@@ -184,7 +244,9 @@ export default function OfficerApp({ text }: Props) {
             </div>
           </article>
         ) : (
-          <div className="case-detail empty-detail"><p className="muted">{text.noCases}</p></div>
+          <div className="case-detail empty-detail">
+            <p className="muted">{cases.length === 0 ? text.noCases : text.noMatchingCases}</p>
+          </div>
         )}
       </div>
     </section>

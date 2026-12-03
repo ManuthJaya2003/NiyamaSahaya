@@ -5,6 +5,12 @@ export type IssueType =
   | "wrongful_termination"
   | "unknown";
 export type Desk = "wages" | "contributions" | "termination" | "general";
+export type CaseStatus =
+  | "new"
+  | "accepted"
+  | "documents_requested"
+  | "rerouted"
+  | "overridden";
 
 export interface NextQuestion {
   rule_id: string | null;
@@ -41,7 +47,7 @@ export interface CaseRecord {
   missing_documents: string[];
   priority: { score: number; reasons: string[] };
   desk: Desk;
-  status: string;
+  status: CaseStatus;
   explanation: string | null;
   audit: Array<{ action: string; reason: string; new_desk?: Desk; new_priority_score?: number }>;
 }
