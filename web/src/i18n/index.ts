@@ -1,10 +1,16 @@
-import type { Language } from "../lib/api";
+import type { IssueType, Language } from "../lib/api";
 
 export const messages = {
   en: {
     language: "Language",
     worker: "Worker",
     officer: "Officer desk",
+    brandSubtitle: "Labour rights support",
+    projectFooter: "Government digital services prototype",
+    languageLocked: "Finish this case before changing languages.",
+    newCaseStep: "New case",
+    speakerYou: "You",
+    speakerAssistant: "Assistant",
     welcomeTitle: "Understand your workplace rights",
     welcomeBody: "Answer a few questions and prepare a case for a labour officer.",
     privacy: "Do not enter your name, NIC number, phone number, or other identifying details.",
@@ -23,9 +29,11 @@ export const messages = {
     overtimeHours: "Unpaid overtime hours this month",
     monthsUnpaid: "How many months have contributions been unpaid?",
     epfPaid: "Has your employer paid your EPF contributions?",
+    etfPaid: "Has your employer paid your ETF contributions?",
     yes: "Yes",
     no: "No",
     claimedAmount: "Amount you believe is unpaid (optional, LKR)",
+    issueSummary: "Briefly describe the issue",
     payslip: "Payslip photo (optional)",
     extract: "Read payslip",
     confirmFields: "Confirm these fields",
@@ -90,6 +98,20 @@ export const messages = {
     newScore: "New score (0–100)",
     priorityScoreRange: "Enter a whole number from 0 to 100.",
     reasonRequired: "Enter a reason before applying an action.",
+    priorityReasons: "Priority reasons",
+    priorityReasonTemplates: {
+      wrongfulTermination: "Wrongful termination complaint",
+      highAmount: "Unpaid amount of LKR {amount} is 50,000 or more",
+      midAmount: "Unpaid amount of LKR {amount} is 10,000 or more",
+      amount: "Unpaid amount of LKR {amount}",
+      months: "Unpaid for {months} months",
+      month: "Unpaid for {months} month(s)",
+      review: "Automated check could not decide",
+    },
+    evidenceSupplied: "Evidence supplied",
+    workerConfirmed: "Worker confirmed",
+    notConfirmed: "Not confirmed",
+    notProvided: "Not provided",
     details: "Case details",
     auditHistory: "Action history",
     citations: "Rule citations",
@@ -112,6 +134,34 @@ export const messages = {
     reviewAnswers: "Review your answers",
     reviewAnswersHint: "Correct any answer below before preparing your case.",
     issueSummaryHint: "Do not include names, ID numbers, phone numbers, or addresses. Maximum 500 characters.",
+    fieldReviewHint: "Check and correct each value before confirming.",
+    needsReview: "Please check this value",
+    factLabels: {
+      sector: "Work sector",
+      weekly_hours: "Hours worked in a normal week",
+      overtime_hours_month: "Unpaid overtime hours this month",
+      months_unpaid: "Months contributions have been unpaid",
+      epf_paid_by_employer: "EPF contributions paid by employer",
+      etf_paid_by_employer: "ETF contributions paid by employer",
+      issue_summary: "Issue description",
+      claimed_amount: "Amount you believe is unpaid",
+    },
+    payslipFields: {
+      basic: "Basic salary",
+      total_earnings: "Total earnings",
+      ot_paid: "Overtime paid",
+      epf_employee: "Employee EPF contribution",
+      epf_employer: "Employer EPF contribution",
+      etf_employer: "Employer ETF contribution",
+      net_pay: "Net pay",
+      pay_period: "Pay period",
+    },
+    documents: {
+      payslip: "Payslip",
+      attendance_record: "Attendance record",
+      appointment_letter: "Appointment letter",
+      nic_copy: "Copy of NIC",
+    },
     back: "Back",
     languageNames: { en: "English", si: "සිංහල", ta: "தமிழ்" },
   },
@@ -119,6 +169,12 @@ export const messages = {
     language: "භාෂාව",
     worker: "සේවක",
     officer: "නිලධාරී කවුළුව",
+    brandSubtitle: "කම්කරු අයිතිවාසිකම් සහාය",
+    projectFooter: "රජයේ ඩිජිටල් සේවා මූලාකෘතිය",
+    languageLocked: "මෙම නඩුව අවසන් කරන තුරු භාෂාව වෙනස් කළ නොහැක.",
+    newCaseStep: "නව නඩුව",
+    speakerYou: "ඔබ",
+    speakerAssistant: "සහායකයා",
     welcomeTitle: "ඔබගේ සේවා ස්ථානයේ අයිතිවාසිකම් දැනගන්න",
     welcomeBody: "ප්‍රශ්න කිහිපයකට පිළිතුරු දී කම්කරු නිලධාරියෙකුට නඩුවක් සූදානම් කරන්න.",
     privacy: "ඔබගේ නම, ජාතික හැඳුනුම්පත් අංකය, දුරකථන අංකය හෝ හඳුනාගත හැකි තොරතුරු ඇතුළත් නොකරන්න.",
@@ -137,9 +193,11 @@ export const messages = {
     overtimeHours: "මෙම මාසයේ නොගෙවූ අතිකාල පැය ගණන",
     monthsUnpaid: "දායක මුදල් නොගෙවා ඇති මාස ගණන",
     epfPaid: "ඔබගේ සේවායෝජකයා EPF දායක මුදල් ගෙවා තිබේද?",
+    etfPaid: "ඔබගේ සේවායෝජකයා ETF දායක මුදල් ගෙවා තිබේද?",
     yes: "ඔව්",
     no: "නැහැ",
     claimedAmount: "ඔබට නොගෙවා ඇතැයි සිතන මුදල (විකල්පයි, රු.)",
+    issueSummary: "ගැටලුව පිළිබඳ කෙටි විස්තරයක්",
     payslip: "වැටුප් පත්‍රිකාවේ ඡායාරූපය (විකල්පයි)",
     extract: "වැටුප් පත්‍රිකාව කියවන්න",
     confirmFields: "මෙම තොරතුරු තහවුරු කරන්න",
@@ -204,6 +262,20 @@ export const messages = {
     newScore: "නව ලකුණු (0–100)",
     priorityScoreRange: "0 සිට 100 දක්වා පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න.",
     reasonRequired: "ක්‍රියාවක් යෙදීමට පෙර හේතුවක් ඇතුළත් කරන්න.",
+    priorityReasons: "ප්‍රමුඛතාවට හේතු",
+    priorityReasonTemplates: {
+      wrongfulTermination: "අසාධාරණ සේවය අවසන් කිරීමේ පැමිණිල්ල",
+      highAmount: "නොගෙවූ මුදල රු. {amount} 50,000ක් හෝ ඊට වැඩිය",
+      midAmount: "නොගෙවූ මුදල රු. {amount} 10,000ක් හෝ ඊට වැඩිය",
+      amount: "නොගෙවූ මුදල: රු. {amount}",
+      months: "මාස {months}ක් තිස්සේ නොගෙවා ඇත",
+      month: "මාස {months}ක් තිස්සේ නොගෙවා ඇත",
+      review: "ස්වයංක්‍රීය පරීක්ෂාවෙන් තීරණය කළ නොහැකි විය",
+    },
+    evidenceSupplied: "ඉදිරිපත් කළ සාක්ෂි",
+    workerConfirmed: "සේවකයා තහවුරු කළේය",
+    notConfirmed: "තහවුරු කර නැත",
+    notProvided: "සපයා නැත",
     details: "නඩු විස්තර",
     auditHistory: "ක්‍රියා ඉතිහාසය",
     citations: "නීතිමය මූලාශ්‍ර",
@@ -226,6 +298,34 @@ export const messages = {
     reviewAnswers: "ඔබගේ පිළිතුරු සමාලෝචනය කරන්න",
     reviewAnswersHint: "නඩුව සූදානම් කිරීමට පෙර පහතින් ඕනෑම පිළිතුරක් නිවැරදි කරන්න.",
     issueSummaryHint: "නම්, හැඳුනුම්පත් අංක, දුරකථන අංක හෝ ලිපින ඇතුළත් නොකරන්න. උපරිම අක්ෂර 500යි.",
+    fieldReviewHint: "තහවුරු කිරීමට පෙර එක් එක් අගය පරීක්ෂා කර නිවැරදි කරන්න.",
+    needsReview: "මෙම අගය පරීක්ෂා කරන්න",
+    factLabels: {
+      sector: "සේවා ක්ෂේත්‍රය",
+      weekly_hours: "සාමාන්‍ය සතියක වැඩ කළ පැය ගණන",
+      overtime_hours_month: "මෙම මාසයේ නොගෙවූ අතිකාල පැය ගණන",
+      months_unpaid: "දායක මුදල් නොගෙවා ඇති මාස ගණන",
+      epf_paid_by_employer: "සේවායෝජකයා ගෙවූ EPF දායක මුදල්",
+      etf_paid_by_employer: "සේවායෝජකයා ගෙවූ ETF දායක මුදල්",
+      issue_summary: "ගැටලුව පිළිබඳ විස්තරය",
+      claimed_amount: "ඔබට නොගෙවා ඇතැයි සිතන මුදල",
+    },
+    payslipFields: {
+      basic: "මූලික වැටුප",
+      total_earnings: "මුළු ඉපයීම්",
+      ot_paid: "ගෙවූ අතිකාල",
+      epf_employee: "සේවක EPF දායක මුදල",
+      epf_employer: "සේවායෝජක EPF දායක මුදල",
+      etf_employer: "සේවායෝජක ETF දායක මුදල",
+      net_pay: "ශුද්ධ වැටුප",
+      pay_period: "වැටුප් කාලය",
+    },
+    documents: {
+      payslip: "වැටුප් පත්‍රිකාව",
+      attendance_record: "පැමිණීමේ වාර්තාව",
+      appointment_letter: "පත්වීම් ලිපිය",
+      nic_copy: "ජාතික හැඳුනුම්පතේ පිටපත",
+    },
     back: "ආපසු",
     languageNames: { en: "English", si: "සිංහල", ta: "தமிழ்" },
   },
@@ -233,6 +333,12 @@ export const messages = {
     language: "மொழி",
     worker: "தொழிலாளர்",
     officer: "அலுவலர் மேசை",
+    brandSubtitle: "தொழிலாளர் உரிமை ஆதரவு",
+    projectFooter: "அரசு டிஜிட்டல் சேவை முன்மாதிரி",
+    languageLocked: "இந்த வழக்கை முடித்த பிறகு மொழியை மாற்றலாம்.",
+    newCaseStep: "புதிய வழக்கு",
+    speakerYou: "நீங்கள்",
+    speakerAssistant: "உதவியாளர்",
     welcomeTitle: "உங்கள் பணியிட உரிமைகளைப் புரிந்துகொள்ளுங்கள்",
     welcomeBody: "சில கேள்விகளுக்குப் பதிலளித்து தொழிலாளர் அலுவலருக்கான வழக்கைத் தயாரிக்கவும்.",
     privacy: "உங்கள் பெயர், தேசிய அடையாள அட்டை எண், தொலைபேசி எண் அல்லது அடையாளம் காணக்கூடிய விவரங்களை உள்ளிட வேண்டாம்.",
@@ -251,9 +357,11 @@ export const messages = {
     overtimeHours: "இந்த மாதம் செலுத்தப்படாத மேலதிக நேர மணிநேரம்",
     monthsUnpaid: "எத்தனை மாதங்களாக பங்களிப்புகள் செலுத்தப்படவில்லை?",
     epfPaid: "உங்கள் பணியமர்த்துநர் EPF பங்களிப்புகளைச் செலுத்தினாரா?",
+    etfPaid: "உங்கள் பணியமர்த்துநர் ETF பங்களிப்புகளைச் செலுத்தினாரா?",
     yes: "ஆம்",
     no: "இல்லை",
     claimedAmount: "செலுத்தப்படவில்லை என நீங்கள் கருதும் தொகை (விருப்பம், LKR)",
+    issueSummary: "பிரச்சினையைச் சுருக்கமாக விவரிக்கவும்",
     payslip: "சம்பளச் சீட்டு புகைப்படம் (விருப்பம்)",
     extract: "சம்பளச் சீட்டை வாசிக்கவும்",
     confirmFields: "இந்த விவரங்களை உறுதிப்படுத்தவும்",
@@ -318,6 +426,20 @@ export const messages = {
     newScore: "புதிய மதிப்பெண் (0–100)",
     priorityScoreRange: "0 முதல் 100 வரை முழு எண்ணை உள்ளிடவும்.",
     reasonRequired: "செயலைப் பயன்படுத்துவதற்கு முன் காரணத்தை உள்ளிடவும்.",
+    priorityReasons: "முன்னுரிமைக்கான காரணங்கள்",
+    priorityReasonTemplates: {
+      wrongfulTermination: "நியாயமற்ற பணிநீக்கப் புகார்",
+      highAmount: "செலுத்தப்படாத தொகை LKR {amount} 50,000 அல்லது அதற்கு மேல்",
+      midAmount: "செலுத்தப்படாத தொகை LKR {amount} 10,000 அல்லது அதற்கு மேல்",
+      amount: "செலுத்தப்படாத தொகை: LKR {amount}",
+      months: "{months} மாதங்களாகச் செலுத்தப்படவில்லை",
+      month: "{months} மாதமாகச் செலுத்தப்படவில்லை",
+      review: "தானியங்கி சரிபார்ப்பால் முடிவு செய்ய முடியவில்லை",
+    },
+    evidenceSupplied: "வழங்கப்பட்ட ஆதாரங்கள்",
+    workerConfirmed: "தொழிலாளர் உறுதிப்படுத்தினார்",
+    notConfirmed: "உறுதிப்படுத்தப்படவில்லை",
+    notProvided: "வழங்கப்படவில்லை",
     details: "வழக்கு விவரங்கள்",
     auditHistory: "செயல் வரலாறு",
     citations: "விதி மேற்கோள்கள்",
@@ -340,9 +462,89 @@ export const messages = {
     reviewAnswers: "உங்கள் பதில்களைச் சரிபார்க்கவும்",
     reviewAnswersHint: "வழக்கைத் தயாரிப்பதற்கு முன் கீழே உள்ள பதில்களைத் திருத்தலாம்.",
     issueSummaryHint: "பெயர்கள், அடையாள எண்கள், தொலைபேசி எண்கள் அல்லது முகவரிகளைச் சேர்க்க வேண்டாம். அதிகபட்சம் 500 எழுத்துகள்.",
+    fieldReviewHint: "உறுதிப்படுத்துவதற்கு முன் ஒவ்வொரு மதிப்பையும் சரிபார்த்து திருத்தவும்.",
+    needsReview: "இந்த மதிப்பைச் சரிபார்க்கவும்",
+    factLabels: {
+      sector: "பணித் துறை",
+      weekly_hours: "வழக்கமான வாரத்தில் பணியாற்றிய மணிநேரம்",
+      overtime_hours_month: "இந்த மாதம் செலுத்தப்படாத மேலதிக நேர மணிநேரம்",
+      months_unpaid: "பங்களிப்புகள் செலுத்தப்படாத மாதங்கள்",
+      epf_paid_by_employer: "பணியமர்த்துநர் செலுத்திய EPF பங்களிப்பு",
+      etf_paid_by_employer: "பணியமர்த்துநர் செலுத்திய ETF பங்களிப்பு",
+      issue_summary: "பிரச்சினை விவரம்",
+      claimed_amount: "செலுத்தப்படவில்லை என நீங்கள் கருதும் தொகை",
+    },
+    payslipFields: {
+      basic: "அடிப்படை சம்பளம்",
+      total_earnings: "மொத்த வருமானம்",
+      ot_paid: "செலுத்திய மேலதிக நேரத் தொகை",
+      epf_employee: "பணியாளர் EPF பங்களிப்பு",
+      epf_employer: "பணியமர்த்துநர் EPF பங்களிப்பு",
+      etf_employer: "பணியமர்த்துநர் ETF பங்களிப்பு",
+      net_pay: "நிகர சம்பளம்",
+      pay_period: "சம்பளக் காலம்",
+    },
+    documents: {
+      payslip: "சம்பளச் சீட்டு",
+      attendance_record: "வருகைப் பதிவு",
+      appointment_letter: "நியமனக் கடிதம்",
+      nic_copy: "தேசிய அடையாள அட்டை நகல்",
+    },
     back: "பின்னால்",
     languageNames: { en: "English", si: "සිංහල", ta: "தமிழ்" },
   },
 } as const;
 
 export type Messages = (typeof messages)[Language];
+
+const issueMessageKeys = {
+  unpaid_epf_etf: "epf",
+  unpaid_overtime: "overtime",
+  wrongful_termination: "termination",
+  unknown: "unknown",
+} as const satisfies Record<IssueType, "epf" | "overtime" | "termination" | "unknown">;
+
+export function issueTypeLabel(issue: IssueType, text: Messages): string {
+  return text[issueMessageKeys[issue]];
+}
+
+export function documentTypeLabel(name: string, text: Messages): string {
+  return Object.prototype.hasOwnProperty.call(text.documents, name)
+    ? text.documents[name as keyof typeof text.documents]
+    : name.replaceAll("_", " ");
+}
+
+export function factLabel(name: string, text: Messages): string {
+  return Object.prototype.hasOwnProperty.call(text.factLabels, name)
+    ? text.factLabels[name as keyof typeof text.factLabels]
+    : name.replaceAll("_", " ");
+}
+
+export function payslipFieldLabel(name: string, text: Messages): string {
+  return Object.prototype.hasOwnProperty.call(text.payslipFields, name)
+    ? text.payslipFields[name as keyof typeof text.payslipFields]
+    : name.replaceAll("_", " ");
+}
+
+export function priorityReasonLabel(reason: string, text: Messages): string {
+  const templates = text.priorityReasonTemplates;
+  if (reason === "Wrongful termination complaint") return templates.wrongfulTermination;
+  if (reason === "Automated check could not decide") return templates.review;
+
+  const highAmount = /^Unpaid amount of ([\d.]+) is 50,000 or more$/.exec(reason);
+  if (highAmount) return templates.highAmount.replace("{amount}", highAmount[1]);
+
+  const midAmount = /^Unpaid amount of ([\d.]+) is 10,000 or more$/.exec(reason);
+  if (midAmount) return templates.midAmount.replace("{amount}", midAmount[1]);
+
+  const amount = /^Unpaid amount of ([\d.]+)$/.exec(reason);
+  if (amount) return templates.amount.replace("{amount}", amount[1]);
+
+  const months = /^Unpaid for ([\d.]+) months$/.exec(reason);
+  if (months) return templates.months.replace("{months}", months[1]);
+
+  const month = /^Unpaid for ([\d.]+) month\(s\)$/.exec(reason);
+  if (month) return templates.month.replace("{months}", month[1]);
+
+  return reason;
+}

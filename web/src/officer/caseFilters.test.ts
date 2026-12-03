@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { IssueType } from "../lib/api";
 import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
 
 const cases = [
@@ -33,6 +34,17 @@ describe("officer case filters", () => {
     ]);
     expect(filterCases(cases, "wrongful termination", "all", "all").map((item) => item.case_id))
       .toEqual(["term-0003"]);
+  });
+
+  it("searches translated issue labels", () => {
+    const localizedName = (issue: IssueType) =>
+      issue === "unpaid_overtime" ? "localized overtime" : "another issue";
+
+    expect(
+      filterCases(cases, "LOCALIZED OVERTIME", "all", "all", "all", localizedName).map(
+        (item) => item.case_id,
+      ),
+    ).toEqual(["ot-0001"]);
   });
 
   it("combines status and desk filters", () => {

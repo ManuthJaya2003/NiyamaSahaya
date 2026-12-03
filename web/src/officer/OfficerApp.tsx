@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
-import type { Messages } from "../i18n";
+import {
+  documentTypeLabel,
+  factLabel,
+  issueTypeLabel,
+  payslipFieldLabel,
+  priorityReasonLabel,
+  type Messages,
+} from "../i18n";
 import { parsePriorityScore } from "./actionValidation";
 import {
   filterCases,
@@ -24,12 +31,31 @@ const statuses: CaseStatus[] = [
   "overridden",
 ];
 
+function formatFactValue(name: string, value: unknown, text: Messages): string {
+  if (typeof value === "boolean") return value ? text.yes : text.no;
+  if (value == null) return text.notProvided;
+  if (name === "sector") {
+    const sectorLabels: Record<string, string> = {
+      shop: text.shop,
+      office: text.office,
+      other: text.otherSector,
+    };
+    return sectorLabels[String(value)] ?? String(value);
+  }
+  return String(value);
+}
+
 export default function OfficerApp({ text }: Props) {
   const auditActionLabels = {
     accept: text.accept,
     request_documents: text.requestDocs,
     reroute: text.reroute,
     override: text.override,
+  };
+  const verdictLabels = {
+    supported: text.supported,
+    not_supported: text.notSupported,
+    needs_officer: text.needsOfficer,
   };
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -44,9 +70,16 @@ export default function OfficerApp({ text }: Props) {
   const [busy, setBusy] = useState(false);
   const filteredCases = useMemo(
     () => sortCasesByPriority(
-      filterCases(cases, search, statusFilter, deskFilter, priorityFilter),
+      filterCases(
+        cases,
+        search,
+        statusFilter,
+        deskFilter,
+        priorityFilter,
+        (issue) => issueTypeLabel(issue, text),
+      ),
     ),
-    [cases, search, statusFilter, deskFilter, priorityFilter],
+    [cases, search, statusFilter, deskFilter, priorityFilter, text],
   );
   const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
@@ -114,7 +147,7 @@ export default function OfficerApp({ text }: Props) {
     <section className="officer-layout">
       <header className="section-heading no-print">
         <div>
-          <div className="eyebrow">LABOURDESK · OFFICER VIEW</div>
+          <div className="eyebrow">LABOURDESK · {text.officer}</div>
           <h1>{text.queue}</h1>
         </div>
         <button className="secondary-button" onClick={() => void refresh()}>{text.refresh}</button>
@@ -202,8 +235,8 @@ export default function OfficerApp({ text }: Props) {
                   {text.priority} {item.priority.score}
                 </span>
               </span>
-              <span>{item.issue_type.replaceAll("_", " ")}</span>
-              <span className="muted">{text.status}: {item.status.replaceAll("_", " ")}</span>
+              <span>{issueTypeLabel(item.issue_type, text)}</span>
+              <span className="muted">{text.status}: {text.caseStatuses[item.status]}</span>
             </button>
           ))}
         </div>
@@ -215,32 +248,41 @@ export default function OfficerApp({ text }: Props) {
                 <div className="eyebrow">{text.details}</div>
                 <h2>{selected.case_id}</h2>
               </div>
-              <span className="priority-pill high">{text.priority} {selected.priority.score}</span>
+              <span className={`priority-pill ${selected.priority.score >= HIGH_PRIORITY_THRESHOLD ? "high" : ""}`}>
+                {text.priority} {selected.priority.score}
+              </span>
             </div>
             <button className="secondary-button no-print" onClick={() => window.print()}>
               {text.printCase}
             </button>
             <dl className="case-facts">
-              <div><dt>{text.status}</dt><dd>{selected.status.replaceAll("_", " ")}</dd></div>
-              <div><dt>{text.desk}</dt><dd>{selected.desk}</dd></div>
-              <div><dt>Issue</dt><dd>{selected.issue_type.replaceAll("_", " ")}</dd></div>
-              <div><dt>Verdict</dt><dd>{selected.verdict.result.replaceAll("_", " ")}</dd></div>
-              {selected.calculation.claimed !== null && <div><dt>Claimed amount</dt><dd>LKR {selected.calculation.claimed.toFixed(2)}</dd></div>}
-              {selected.calculation.computed !== null && <div><dt>Calculated amount</dt><dd>LKR {selected.calculation.computed.toFixed(2)}</dd></div>}
-              {selected.calculation.gap !== null && <div><dt>Unpaid gap</dt><dd>LKR {selected.calculation.gap.toFixed(2)}</dd></div>}
+              <div><dt>{text.status}</dt><dd>{text.caseStatuses[selected.status]}</dd></div>
+              <div><dt>{text.desk}</dt><dd>{text.caseDesks[selected.desk]}</dd></div>
+              <div><dt>{text.complaintType}</dt><dd>{issueTypeLabel(selected.issue_type, text)}</dd></div>
+              <div><dt>{text.outcome}</dt><dd>{verdictLabels[selected.verdict.result]}</dd></div>
+              {selected.calculation.claimed !== null && <div><dt>{text.claimedAmount}</dt><dd>LKR {selected.calculation.claimed.toFixed(2)}</dd></div>}
+              {selected.calculation.computed !== null && <div><dt>{text.computedAmount}</dt><dd>LKR {selected.calculation.computed.toFixed(2)}</dd></div>}
+              {selected.calculation.gap !== null && <div><dt>{text.unpaidDifference}</dt><dd>LKR {selected.calculation.gap.toFixed(2)}</dd></div>}
               {Object.entries(selected.facts).map(([name, value]) => (
-                <div key={name}><dt>{name.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>
+                <div key={name}>
+                  <dt>{factLabel(name, text)}</dt>
+                  <dd>{formatFactValue(name, value, text)}</dd>
+                </div>
               ))}
             </dl>
             {selected.evidence.length > 0 && (
               <div className="notice">
-                <strong>Evidence supplied</strong>
+                <strong>{text.evidenceSupplied}</strong>
                 {selected.evidence.map((item, index) => (
                   <div key={`${item.type}-${index}`}>
-                    <p>{item.type.replaceAll("_", " ")} · {item.confirmed_by_user ? "worker confirmed" : "not confirmed"}</p>
+                    <p>
+                      {documentTypeLabel(item.type, text)} · {item.confirmed_by_user ? text.workerConfirmed : text.notConfirmed}
+                    </p>
                     <ul>
                       {Object.entries(item.fields).map(([name, value]) => (
-                        <li key={name}>{name.replaceAll("_", " ")}: {value == null ? "not provided" : String(value)}</li>
+                        <li key={name}>
+                          {payslipFieldLabel(name, text)}: {value == null ? text.notProvided : String(value)}
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -248,10 +290,10 @@ export default function OfficerApp({ text }: Props) {
               </div>
             )}
             {selected.priority.reasons.length > 0 && (
-              <div className="notice"><strong>Priority reasons</strong><ul>{selected.priority.reasons.map((item) => <li key={item}>{item}</li>)}</ul></div>
+              <div className="notice"><strong>{text.priorityReasons}</strong><ul>{selected.priority.reasons.map((item) => <li key={item}>{priorityReasonLabel(item, text)}</li>)}</ul></div>
             )}
             {selected.missing_documents.length > 0 && (
-              <div className="notice"><strong>{text.missing}</strong><ul>{selected.missing_documents.map((item) => <li key={item}>{item.replaceAll("_", " ")}</li>)}</ul></div>
+              <div className="notice"><strong>{text.missing}</strong><ul>{selected.missing_documents.map((item) => <li key={item}>{documentTypeLabel(item, text)}</li>)}</ul></div>
             )}
             {selected.explanation && <p className="explanation">{selected.explanation}</p>}
             {selected.citations.length > 0 && (
@@ -299,7 +341,7 @@ export default function OfficerApp({ text }: Props) {
               <label className="field">
                 <span>{text.newDesk}</span>
                 <select disabled={busy} value={newDesk} onChange={(event) => setNewDesk(event.target.value as Desk)}>
-                  {desks.map((desk) => <option value={desk} key={desk}>{desk}</option>)}
+                  {desks.map((desk) => <option value={desk} key={desk}>{text.caseDesks[desk]}</option>)}
                 </select>
               </label>
               <button className="secondary-button" disabled={busy} onClick={() => void act("reroute")}>{text.reroute}</button>
