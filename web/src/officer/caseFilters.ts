@@ -5,6 +5,7 @@ type FilterableCase = {
   issue_type: IssueType;
   status: CaseStatus;
   desk: Desk;
+  priority: { score: number };
 };
 
 export function filterCases<T extends FilterableCase>(
@@ -25,4 +26,11 @@ export function filterCases<T extends FilterableCase>(
       (desk === "all" || item.desk === desk)
     );
   });
+}
+
+export function sortCasesByPriority<T extends FilterableCase>(cases: readonly T[]): T[] {
+  return [...cases].sort(
+    (left, right) =>
+      right.priority.score - left.priority.score || left.case_id.localeCompare(right.case_id),
+  );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterCases } from "./caseFilters";
+import { filterCases, sortCasesByPriority } from "./caseFilters";
 
 const cases = [
   {
@@ -8,18 +8,21 @@ const cases = [
     issue_type: "unpaid_overtime",
     status: "new",
     desk: "wages",
+    priority: { score: 40 },
   },
   {
     case_id: "epf-0002",
     issue_type: "unpaid_epf_etf",
     status: "documents_requested",
     desk: "contributions",
+    priority: { score: 85 },
   },
   {
     case_id: "term-0003",
     issue_type: "wrongful_termination",
     status: "accepted",
     desk: "termination",
+    priority: { score: 85 },
   },
 ] as const;
 
@@ -40,5 +43,13 @@ describe("officer case filters", () => {
 
   it("returns no cases when filters do not match", () => {
     expect(filterCases(cases, "not-found", "all", "all")).toEqual([]);
+  });
+
+  it("sorts highest priority first and breaks ties by case ID", () => {
+    expect(sortCasesByPriority(cases).map((item) => item.case_id)).toEqual([
+      "epf-0002",
+      "term-0003",
+      "ot-0001",
+    ]);
   });
 });

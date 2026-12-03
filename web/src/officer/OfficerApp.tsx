@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
-import { filterCases } from "./caseFilters";
+import { filterCases, sortCasesByPriority } from "./caseFilters";
 
 interface Props {
   text: Messages;
@@ -29,7 +29,7 @@ export default function OfficerApp({ text }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const filteredCases = useMemo(
-    () => filterCases(cases, search, statusFilter, deskFilter),
+    () => sortCasesByPriority(filterCases(cases, search, statusFilter, deskFilter)),
     [cases, search, statusFilter, deskFilter],
   );
   const selected = filteredCases.find((item) => item.case_id === selectedId);
@@ -125,6 +125,7 @@ export default function OfficerApp({ text }: Props) {
                 ))}
               </select>
             </label>
+            <small className="muted">{text.priorityOrder}</small>
           </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
           {cases.length > 0 && filteredCases.length === 0 && (
