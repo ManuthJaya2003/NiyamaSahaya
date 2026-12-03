@@ -21,6 +21,7 @@ FACT_KINDS: dict[str, str] = {
     "contribution_paid_amount": "number",
     "epf_paid_by_employer": "bool",
     "etf_paid_by_employer": "bool",
+    "issue_summary": "long_text",
 }
 
 _TRUE = {"true", "yes", "y", "1"}
@@ -47,6 +48,14 @@ def coerce(fact: str, value: Any) -> Any:
         if text in _FALSE:
             return False
         raise AnswerError(f"{fact} needs a yes or no answer")
+
+    if kind == "long_text":
+        if not isinstance(value, str):
+            raise AnswerError(f"{fact} needs a text description")
+        text = value.strip()
+        if not text or len(text) > 500:
+            raise AnswerError(f"{fact} must be between 1 and 500 characters")
+        return text
 
     if kind == "number":
         if isinstance(value, bool):

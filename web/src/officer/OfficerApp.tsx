@@ -1,23 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { fetchCases, updateCase, type CaseRecord, type Desk } from "../lib/api";
+import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
+import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
 
 interface Props {
   text: Messages;
 }
 
 const desks: Desk[] = ["wages", "contributions", "termination", "general"];
+const statuses: CaseStatus[] = [
+  "new",
+  "accepted",
+  "documents_requested",
+  "rerouted",
+  "overridden",
+];
 
 export default function OfficerApp({ text }: Props) {
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<CaseStatus | "all">("all");
+  const [deskFilter, setDeskFilter] = useState<Desk | "all">("all");
   const [reason, setReason] = useState("");
   const [newDesk, setNewDesk] = useState<Desk>("general");
   const [newScore, setNewScore] = useState("50");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const selected = cases.find((item) => item.case_id === selectedId);
+  const filteredCases = useMemo(
+    () => sortCasesByPriority(filterCases(cases, search, statusFilter, deskFilter)),
+    [cases, search, statusFilter, deskFilter],
+  );
+  const summary = useMemo(() => summarizeCases(cases), [cases]);
+  const selected = filteredCases.find((item) => item.case_id === selectedId);
+
+  useEffect(() => {
+    setSelectedId((current) =>
+      filteredCases.some((item) => item.case_id === current)
+        ? current
+        : filteredCases[0]?.case_id ?? "",
+    );
+  }, [filteredCases]);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -59,18 +83,74 @@ export default function OfficerApp({ text }: Props) {
 
   return (
     <section className="officer-layout">
-      <header className="section-heading">
+      <header className="section-heading no-print">
         <div>
           <div className="eyebrow">LABOURDESK · OFFICER VIEW</div>
           <h1>{text.queue}</h1>
         </div>
         <button className="secondary-button" onClick={() => void refresh()}>{text.refresh}</button>
       </header>
-      {error && <p className="error-message" role="alert">{error}</p>}
+      {error && <p className="error-message no-print" role="alert">{error}</p>}
+      <div className="queue-summary no-print" role="group" aria-label={text.queueSummary}>
+        <div><span>{text.totalCases}</span><strong>{summary.total}</strong></div>
+        <div><span>{text.newCases}</span><strong>{summary.newCases}</strong></div>
+        <div><span>{text.documentsRequested}</span><strong>{summary.documentsRequested}</strong></div>
+        <div><span>{text.highPriorityCases}</span><strong>{summary.highPriority}</strong></div>
+      </div>
       <div className="officer-grid">
-        <div className="case-list">
+        <div className="case-list no-print">
+          <div className="case-list-controls">
+            <label className="field">
+              <span>{text.searchCases}</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>{text.filterByStatus}</span>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as CaseStatus | "all")}
+              >
+                <option value="all">{text.caseStatuses.all}</option>
+                {statuses.map((status) => (
+                  <option value={status} key={status}>{text.caseStatuses[status]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{text.filterByDesk}</span>
+              <select
+                value={deskFilter}
+                onChange={(event) => setDeskFilter(event.target.value as Desk | "all")}
+              >
+                <option value="all">{text.caseDesks.all}</option>
+                {desks.map((desk) => (
+                  <option value={desk} key={desk}>{text.caseDesks[desk]}</option>
+                ))}
+              </select>
+            </label>
+            <small className="muted">{text.priorityOrder}</small>
+          </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
-          {cases.map((item) => (
+          {cases.length > 0 && filteredCases.length === 0 && (
+            <div className="case-empty-filter">
+              <p className="muted">{text.noMatchingCases}</p>
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("all");
+                  setDeskFilter("all");
+                }}
+              >
+                {text.clearFilters}
+              </button>
+            </div>
+          )}
+          {filteredCases.map((item) => (
             <button
               className={`case-row ${selectedId === item.case_id ? "selected" : ""}`}
               key={item.case_id}
@@ -97,6 +177,9 @@ export default function OfficerApp({ text }: Props) {
               </div>
               <span className="priority-pill high">{text.priority} {selected.priority.score}</span>
             </div>
+            <button className="secondary-button no-print" onClick={() => window.print()}>
+              {text.printCase}
+            </button>
             <dl className="case-facts">
               <div><dt>{text.status}</dt><dd>{selected.status.replaceAll("_", " ")}</dd></div>
               <div><dt>{text.desk}</dt><dd>{selected.desk}</dd></div>
@@ -131,7 +214,36 @@ export default function OfficerApp({ text }: Props) {
               <div className="notice"><strong>{text.missing}</strong><ul>{selected.missing_documents.map((item) => <li key={item}>{item.replaceAll("_", " ")}</li>)}</ul></div>
             )}
             {selected.explanation && <p className="explanation">{selected.explanation}</p>}
-            <div className="officer-actions">
+            {selected.citations.length > 0 && (
+              <div className="notice">
+                <strong>{text.citations}</strong>
+                <ul>
+                  {selected.citations.map((citation) => (
+                    <li key={citation.rule_id}>
+                      {text.source}: {citation.source_id} · {text.clause}: {citation.clause}
+                      {citation.page != null && <> · {text.page}: {citation.page}</>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {selected.audit.length > 0 && (
+              <div className="notice">
+                <strong>{text.auditHistory}</strong>
+                <ol>
+                  {[...selected.audit].reverse().map((entry, index) => (
+                    <li key={`${entry.action}-${index}`}>
+                      <strong>{entry.action.replaceAll("_", " ")}</strong>: {entry.reason}
+                      {entry.new_desk && <> · {text.desk}: {entry.new_desk}</>}
+                      {entry.new_priority_score != null && (
+                        <> · {text.newScore}: {entry.new_priority_score}</>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            <div className="officer-actions no-print">
               <label className="field">
                 <span>{text.reason}</span>
                 <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
@@ -155,7 +267,9 @@ export default function OfficerApp({ text }: Props) {
             </div>
           </article>
         ) : (
-          <div className="case-detail empty-detail"><p className="muted">{text.noCases}</p></div>
+          <div className="case-detail empty-detail">
+            <p className="muted">{cases.length === 0 ? text.noCases : text.noMatchingCases}</p>
+          </div>
         )}
       </div>
     </section>

@@ -146,8 +146,13 @@ export default function WorkerApp({ language, text }: Props) {
     setBusy(true);
     setError("");
     try {
-      if (answers.claimed_amount?.trim()) {
-        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount);
+      for (const [fact, value] of Object.entries(answers)) {
+        if (fact !== "claimed_amount") {
+          await submitAnswer(sessionId, fact, value);
+        }
+      }
+      if ("claimed_amount" in answers) {
+        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount.trim() || null);
       }
       const submitted = await submitSession(sessionId, issue);
       setResult(submitted.case);
@@ -197,6 +202,58 @@ export default function WorkerApp({ language, text }: Props) {
         <p className="case-reference">{text.caseId}: {result.case_id}</p>
         {result.verdict.rule_ids.length === 0 && <div className="notice">{text.ruleNotice}</div>}
         <p className="explanation">{result.explanation}</p>
+        {Object.keys(result.facts).length > 0 && (
+          <div className="notice">
+            <strong>{text.caseSummary}</strong>
+            <dl className="case-facts">
+              {Object.entries(result.facts).map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name.replaceAll("_", " ")}</dt>
+                  <dd>{typeof value === "boolean" ? (value ? text.yes : text.no) : String(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {result.evidence.map((item, index) => (
+          <div className="notice" key={`${item.type}-${index}`}>
+            <strong>
+              {item.type.replaceAll("_", " ")}
+              {item.confirmed_by_user && ` · ${text.confirmedByYou}`}
+            </strong>
+            <ul>
+              {Object.entries(item.fields).map(([name, value]) => (
+                <li key={name}>{fieldLabels[name] ?? name.replaceAll("_", " ")}: {value ?? "—"}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {(result.calculation.computed !== null || result.calculation.gap !== null) && (
+          <div className="notice">
+            <strong>{text.calculation}</strong>
+            <ul>
+              {result.calculation.computed !== null && (
+                <li>{text.computedAmount}: LKR {result.calculation.computed.toFixed(2)}</li>
+              )}
+              {result.calculation.gap !== null && (
+                <li>{text.unpaidDifference}: LKR {result.calculation.gap.toFixed(2)}</li>
+              )}
+            </ul>
+          </div>
+        )}
+        {result.citations.length > 0 && (
+          <div className="notice">
+            <strong>{text.citations}</strong>
+            <ul>
+              {result.citations.map((citation) => (
+                <li key={citation.rule_id}>
+                  {text.source}: {citation.source_id} · {text.clause}: {citation.clause}
+                  {citation.page != null && <> · {text.page}: {citation.page}</>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {result.missing_documents.length > 0 && (
           <div className="notice">
             <strong>{text.missing}</strong>
@@ -204,7 +261,10 @@ export default function WorkerApp({ language, text }: Props) {
           </div>
         )}
         <p className="disclaimer">{text.disclaimer}</p>
-        <button className="secondary-button" onClick={() => window.location.reload()}>{text.newCase}</button>
+        <div className="result-actions no-print">
+          <button className="secondary-button" onClick={() => window.print()}>{text.printCase}</button>
+          <button className="secondary-button" onClick={() => window.location.reload()}>{text.newCase}</button>
+        </div>
       </section>
     );
   }
@@ -247,6 +307,17 @@ export default function WorkerApp({ language, text }: Props) {
                 <option value="no">{text.no}</option>
               </select>
             </label>
+          ) : nextQuestion.fact === "issue_summary" ? (
+            <label className="field">
+              <span>{nextQuestion.question[language]}</span>
+              <textarea
+                rows={4}
+                maxLength={500}
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              />
+              <small>{text.issueSummaryHint}</small>
+            </label>
           ) : (
             <label className="field">
               <span>{nextQuestion.question[language]}</span>
@@ -277,6 +348,60 @@ export default function WorkerApp({ language, text }: Props) {
             onChange={(event) => setAnswer("claimed_amount", event.target.value)}
           />
         </label>
+      )}
+
+      {nextQuestion?.done && Object.keys(answers).some((fact) => fact !== "claimed_amount") && (
+        <div className="question-card">
+          <div className="eyebrow">{text.reviewAnswers}</div>
+          <p className="muted">{text.reviewAnswersHint}</p>
+          {Object.entries(answers)
+            .filter(([fact]) => fact !== "claimed_amount")
+            .map(([fact, value]) => (
+              <label className="field" key={fact}>
+                <span>{fact.replaceAll("_", " ")}</span>
+                {fact === "sector" ? (
+                  <select
+                    disabled={busy}
+                    value={value}
+                    onChange={(event) => setAnswer(fact, event.target.value)}
+                  >
+                    <option value="shop">{text.shop}</option>
+                    <option value="office">{text.office}</option>
+                    <option value="other">{text.otherSector}</option>
+                  </select>
+                ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(fact) ? (
+                  <select
+                    disabled={busy}
+                    value={value}
+                    onChange={(event) => setAnswer(fact, event.target.value)}
+                  >
+                    <option value="true">{text.yes}</option>
+                    <option value="false">{text.no}</option>
+                  </select>
+                ) : fact === "issue_summary" ? (
+                  <>
+                    <textarea
+                      disabled={busy}
+                      rows={4}
+                      maxLength={500}
+                      value={value}
+                      onChange={(event) => setAnswer(fact, event.target.value)}
+                    />
+                    <small>{text.issueSummaryHint}</small>
+                  </>
+                ) : (
+                  <input
+                    disabled={busy}
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={value}
+                    onChange={(event) => setAnswer(fact, event.target.value)}
+                  />
+                )}
+              </label>
+            ))}
+        </div>
       )}
 
       <div className="upload-panel">

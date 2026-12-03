@@ -83,6 +83,59 @@ def test_session_requires_consent(client):
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize(
+    "issue_type",
+    ["wrongful_termination", "unknown"],
+)
+def test_unclassified_issues_collect_summary_and_route_to_officer(client, issue_type):
+    created = client.post(
+        "/api/sessions",
+        json={"language": "en", "consent": True, "issue_type": issue_type},
+    )
+    assert created.status_code == 201
+    session_id = created.json()["session_id"]
+    assert created.json()["next_question"]["fact"] == "issue_summary"
+
+    answer = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "issue_summary", "value": "My employment ended without an explanation."},
+    )
+    assert answer.status_code == 200
+    assert answer.json()["next_question"]["done"] is True
+
+    correction = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "issue_summary", "value": "My employment ended without notice."},
+    )
+    assert correction.status_code == 200
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": issue_type},
+    )
+    assert submitted.status_code == 200
+    case = submitted.json()["case"]
+    assert case["facts"]["issue_summary"] == "My employment ended without notice."
+    assert case["verdict"] == {"result": "needs_officer", "rule_ids": []}
+
+
+def test_answer_endpoint_allows_correction_without_skipping_current_question(client):
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "sector", "value": "shop"},
+    )
+
+    correction = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "sector", "value": "office"},
+    )
+
+    assert correction.status_code == 200
+    assert correction.json()["facts"]["sector"] == "office"
+    assert correction.json()["next_question"]["fact"] == "weekly_hours"
+
+
 def test_sqlite_store_migrates_existing_sessions_with_default_issue(tmp_path):
     database = tmp_path / "existing.sqlite3"
     with sqlite3.connect(database) as connection:
@@ -212,6 +265,14 @@ def test_optional_claim_amount_can_be_added_after_required_questions(client):
         f"/api/sessions/{session_id}/answers",
         json={"fact": "claimed_amount", "value": "15000"},
     )
+    cleared = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "claimed_amount", "value": None},
+    )
+    answer_again = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "claimed_amount", "value": "15000"},
+    )
     submitted = client.post(
         f"/api/sessions/{session_id}/submit",
         json={"issue_type": "unpaid_overtime"},
@@ -219,6 +280,9 @@ def test_optional_claim_amount_can_be_added_after_required_questions(client):
 
     assert answer.status_code == 200
     assert answer.json()["next_question"]["done"] is True
+    assert cleared.status_code == 200
+    assert "claimed_amount" not in cleared.json()["facts"]
+    assert answer_again.status_code == 200
     assert submitted.status_code == 200
     assert submitted.json()["case"]["facts"]["claimed_amount"] == 15000.0
 
@@ -400,6 +464,14 @@ def test_approved_rule_worker_to_officer_journey(client, monkeypatch, tmp_path):
         "result": "supported",
         "rule_ids": ["test.overtime.shop-office"],
     }
+    assert case["citations"] == [
+        {
+            "rule_id": "test.overtime.shop-office",
+            "source_id": "synthetic-act",
+            "clause": "section 1",
+            "page": 1,
+        }
+    ]
     assert case["calculation"] == {"claimed": None, "computed": 3600.0, "gap": 3600.0}
     assert case["missing_documents"] == ["attendance_record"]
     assert case["desk"] == "wages"
