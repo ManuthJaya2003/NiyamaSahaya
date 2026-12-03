@@ -6,6 +6,7 @@ from collections.abc import Callable
 from app.config import get_settings
 
 RETRYABLE = {429, 500, 503}
+REQUEST_TIMEOUT_MS = 8_000
 
 # generate(prompt, document_bytes, mime_type) -> raw model text (JSON)
 Generate = Callable[[str, bytes, str], str]
@@ -13,7 +14,7 @@ Generate = Callable[[str, bytes, str], str]
 GenerateText = Callable[[str], str]
 
 
-def _make_caller(json_output: bool):
+def _make_caller(json_output: bool, *, retry_transient: bool = True):
     """Return call(contents) with retry on busy errors, then the fallback model.
 
     temperature, top_p and top_k stay unset on purpose.
@@ -24,7 +25,15 @@ def _make_caller(json_output: bool):
     settings = get_settings()
     if not settings.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(
+            timeout=REQUEST_TIMEOUT_MS,
+            retry_options=(
+                types.HttpRetryOptions(attempts=1) if not retry_transient else None
+            ),
+        ),
+    )
     config = (
         types.GenerateContentConfig(response_mime_type="application/json")
         if json_output
@@ -33,14 +42,19 @@ def _make_caller(json_output: bool):
 
     def call(contents: list) -> str:
         last_error: Exception | None = None
-        for model in (settings.model_text, settings.model_text, settings.model_text_fallback):
+        models = (
+            (settings.model_text, settings.model_text, settings.model_text_fallback)
+            if retry_transient
+            else (settings.model_text,)
+        )
+        for model in models:
             try:
                 response = client.models.generate_content(
                     model=model, contents=contents, config=config
                 )
                 return response.text or ""
             except errors.APIError as exc:
-                if exc.code not in RETRYABLE:
+                if not retry_transient or exc.code not in RETRYABLE:
                     raise
                 last_error = exc
                 time.sleep(3)
@@ -61,5 +75,5 @@ def gemini_generate() -> Generate:
 
 def gemini_text() -> GenerateText:
     """Prompt in, plain text out."""
-    call, _ = _make_caller(json_output=False)
+    call, _ = _make_caller(json_output=False, retry_transient=False)
     return lambda prompt: call([prompt])
