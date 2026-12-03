@@ -17,13 +17,15 @@ export function filterCases<T extends FilterableCase>(
   status: CaseStatus | "all",
   desk: Desk | "all",
   priority: PriorityFilter = "all",
+  issueLabel: (issue: IssueType) => string = (issue) => issue.replaceAll("_", " "),
 ): T[] {
   const search = query.trim().toLowerCase();
   return cases.filter((item) => {
     const matchesSearch =
       !search ||
       item.case_id.toLowerCase().includes(search) ||
-      item.issue_type.replaceAll("_", " ").toLowerCase().includes(search);
+      item.issue_type.replaceAll("_", " ").toLowerCase().includes(search) ||
+      issueLabel(item.issue_type).toLowerCase().includes(search);
     return (
       matchesSearch &&
       (status === "all" || item.status === status) &&

@@ -12,13 +12,20 @@ import {
   type Language,
   type NextQuestion,
 } from "../lib/api";
-import type { Messages } from "../i18n";
+import {
+  documentTypeLabel,
+  factLabel,
+  payslipFieldLabel,
+  type Messages,
+} from "../i18n";
 
 const LiveVoice = lazy(() => import("./LiveVoice"));
 
 interface Props {
   language: Language;
   text: Messages;
+  active: boolean;
+  onFlowActive: (active: boolean) => void;
 }
 
 type IssueLabel = "epf" | "overtime" | "termination" | "unknown";
@@ -30,22 +37,11 @@ const issueChoices: Array<{ id: IssueType; label: IssueLabel }> = [
   { id: "unknown", label: "unknown" },
 ];
 
-const fieldLabels: Record<string, string> = {
-  basic: "Basic salary",
-  total_earnings: "Total earnings",
-  ot_paid: "Overtime paid",
-  epf_employee: "EPF employee contribution",
-  epf_employer: "EPF employer contribution",
-  etf_employer: "ETF employer contribution",
-  net_pay: "Net pay",
-  pay_period: "Pay period",
-};
-
 function asString(value: string | number | null): string {
   return value == null ? "" : String(value);
 }
 
-export default function WorkerApp({ language, text }: Props) {
+export default function WorkerApp({ language, text, active, onFlowActive }: Props) {
   const [screen, setScreen] = useState<"welcome" | "form" | "result">("welcome");
   const [consent, setConsent] = useState(false);
   const [sessionId, setSessionId] = useState("");
@@ -82,6 +78,7 @@ export default function WorkerApp({ language, text }: Props) {
       setSessionId(session.session_id);
       setNextQuestion(session.next_question);
       setScreen("form");
+      onFlowActive(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not start a session.");
     } finally {
@@ -164,21 +161,36 @@ export default function WorkerApp({ language, text }: Props) {
     }
   }
 
+  function startAnotherCase() {
+    setScreen("welcome");
+    setConsent(false);
+    setSessionId("");
+    setAnswers({});
+    setNextQuestion(null);
+    setAnswerValue("");
+    setFile(null);
+    setExtraction(null);
+    setExtractedValues({});
+    setResult(null);
+    setError("");
+    onFlowActive(false);
+  }
+
   if (screen === "welcome") {
     return (
       <section className="worker-card">
-        <div className="eyebrow">GRAMASAHAYA · LABOUR SUPPORT</div>
+        <div className="eyebrow">GRAMASAHAYA · {text.brandSubtitle}</div>
         <h1>{text.welcomeTitle}</h1>
         <p className="lead">{text.welcomeBody}</p>
         <div className="notice">{text.privacy}</div>
         <label className="field issue-choice">
           <span>{text.chooseIssue}</span>
-          <select value={issue} onChange={(event) => setIssue(event.target.value as IssueType)}>
+          <select disabled={busy} value={issue} onChange={(event) => setIssue(event.target.value as IssueType)}>
             {issueChoices.map(({ id, label }) => <option value={id} key={id}>{text[label]}</option>)}
           </select>
         </label>
         <label className="consent-row">
-          <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          <input type="checkbox" disabled={busy} checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           <span>{text.consent}</span>
         </label>
         <button className="primary-button" disabled={!consent || busy} onClick={begin}>
@@ -208,7 +220,7 @@ export default function WorkerApp({ language, text }: Props) {
             <dl className="case-facts">
               {Object.entries(result.facts).map(([name, value]) => (
                 <div key={name}>
-                  <dt>{name.replaceAll("_", " ")}</dt>
+                  <dt>{factLabel(name, text)}</dt>
                   <dd>{typeof value === "boolean" ? (value ? text.yes : text.no) : String(value)}</dd>
                 </div>
               ))}
@@ -218,12 +230,12 @@ export default function WorkerApp({ language, text }: Props) {
         {result.evidence.map((item, index) => (
           <div className="notice" key={`${item.type}-${index}`}>
             <strong>
-              {item.type.replaceAll("_", " ")}
+              {documentTypeLabel(item.type, text)}
               {item.confirmed_by_user && ` · ${text.confirmedByYou}`}
             </strong>
             <ul>
               {Object.entries(item.fields).map(([name, value]) => (
-                <li key={name}>{fieldLabels[name] ?? name.replaceAll("_", " ")}: {value ?? "—"}</li>
+                <li key={name}>{payslipFieldLabel(name, text)}: {value ?? "—"}</li>
               ))}
             </ul>
           </div>
@@ -257,13 +269,13 @@ export default function WorkerApp({ language, text }: Props) {
         {result.missing_documents.length > 0 && (
           <div className="notice">
             <strong>{text.missing}</strong>
-            <ul>{result.missing_documents.map((item) => <li key={item}>{item.replaceAll("_", " ")}</li>)}</ul>
+            <ul>{result.missing_documents.map((item) => <li key={item}>{documentTypeLabel(item, text)}</li>)}</ul>
           </div>
         )}
         <p className="disclaimer">{text.disclaimer}</p>
         <div className="result-actions no-print">
           <button className="secondary-button" onClick={() => window.print()}>{text.printCase}</button>
-          <button className="secondary-button" onClick={() => window.location.reload()}>{text.newCase}</button>
+          <button className="secondary-button" onClick={startAnotherCase}>{text.newCase}</button>
         </div>
       </section>
     );
@@ -271,7 +283,7 @@ export default function WorkerApp({ language, text }: Props) {
 
   return (
     <section className="worker-card">
-      <div className="eyebrow">GRAMASAHAYA · NEW CASE</div>
+      <div className="eyebrow">GRAMASAHAYA · {text.newCaseStep}</div>
       <h1>{text[issueChoices.find((choice) => choice.id === issue)?.label ?? "unknown"]}</h1>
 
       <Suspense fallback={<p className="muted">{text.voiceConnecting}</p>}>
@@ -279,6 +291,7 @@ export default function WorkerApp({ language, text }: Props) {
           sessionId={sessionId}
           language={language}
           text={text}
+          enabled={active}
           questionText={nextQuestion?.question ? nextQuestion.question[language] : null}
           onAnswer={acceptVoiceAnswer}
         />
@@ -287,11 +300,16 @@ export default function WorkerApp({ language, text }: Props) {
       {nextQuestion && !nextQuestion.done && nextQuestion.question && nextQuestion.fact && (
         <div className="question-card">
           <div className="eyebrow">{text.questionProgress}</div>
-          <h2>{nextQuestion.question[language]}</h2>
+          <h2 id="intake-question">{nextQuestion.question[language]}</h2>
           {nextQuestion.fact === "sector" ? (
             <label className="field">
               <span>{text.sector}</span>
-              <select value={answerValue} onChange={(event) => setAnswerValue(event.target.value)}>
+              <select
+                aria-labelledby="intake-question"
+                disabled={busy}
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              >
                 <option value="">—</option>
                 <option value="shop">{text.shop}</option>
                 <option value="office">{text.office}</option>
@@ -299,36 +317,42 @@ export default function WorkerApp({ language, text }: Props) {
               </select>
             </label>
           ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(nextQuestion.fact) ? (
-            <label className="field">
-              <span>{nextQuestion.question[language]}</span>
-              <select value={answerValue} onChange={(event) => setAnswerValue(event.target.value)}>
+            <div className="field">
+              <select
+                aria-labelledby="intake-question"
+                disabled={busy}
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              >
                 <option value="">—</option>
                 <option value="yes">{text.yes}</option>
                 <option value="no">{text.no}</option>
               </select>
-            </label>
+            </div>
           ) : nextQuestion.fact === "issue_summary" ? (
-            <label className="field">
-              <span>{nextQuestion.question[language]}</span>
+            <div className="field">
               <textarea
+                aria-labelledby="intake-question"
+                disabled={busy}
                 rows={4}
                 maxLength={500}
                 value={answerValue}
                 onChange={(event) => setAnswerValue(event.target.value)}
               />
               <small>{text.issueSummaryHint}</small>
-            </label>
+            </div>
           ) : (
-            <label className="field">
-              <span>{nextQuestion.question[language]}</span>
+            <div className="field">
               <input
+                aria-labelledby="intake-question"
+                disabled={busy}
                 type="number"
                 min={0}
                 step="any"
                 value={answerValue}
                 onChange={(event) => setAnswerValue(event.target.value)}
               />
-            </label>
+            </div>
           )}
           {error && <p className="error-message" role="alert">{error}</p>}
           <button className="primary-button" disabled={busy} onClick={() => void advanceQuestion()}>
@@ -358,7 +382,7 @@ export default function WorkerApp({ language, text }: Props) {
             .filter(([fact]) => fact !== "claimed_amount")
             .map(([fact, value]) => (
               <label className="field" key={fact}>
-                <span>{fact.replaceAll("_", " ")}</span>
+                <span>{factLabel(fact, text)}</span>
                 {fact === "sector" ? (
                   <select
                     disabled={busy}
@@ -411,6 +435,7 @@ export default function WorkerApp({ language, text }: Props) {
             type="file"
             accept="image/jpeg,image/png,image/webp"
             capture="environment"
+            disabled={busy}
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
               setExtraction(null);
@@ -422,11 +447,12 @@ export default function WorkerApp({ language, text }: Props) {
         )}
         {extraction && (
           <div className="extraction-fields">
-            <p className="field-hint">Check and correct each value before confirming.</p>
+            <p className="field-hint">{text.fieldReviewHint}</p>
             {extraction.fields.map((field) => (
               <label className="field compact-field" key={field.name}>
-                <span>{fieldLabels[field.name] ?? field.name}</span>
+                <span>{payslipFieldLabel(field.name, text)}</span>
                 <input
+                  disabled={busy}
                   type={field.name === "pay_period" ? "text" : "number"}
                   min={field.name === "pay_period" ? undefined : 0}
                   step="any"
@@ -435,7 +461,7 @@ export default function WorkerApp({ language, text }: Props) {
                     setExtractedValues((current) => ({ ...current, [field.name]: event.target.value }))
                   }
                 />
-                {field.needs_review && <small>Needs your review</small>}
+                {field.needs_review && <small>{text.needsReview}</small>}
               </label>
             ))}
             <button className="secondary-button" disabled={busy} onClick={confirmFields}>{text.confirmFields}</button>

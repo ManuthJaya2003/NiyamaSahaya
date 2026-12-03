@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { GoogleGenAI, Modality, Type } from "@google/genai";
 
 import {
@@ -14,6 +14,7 @@ interface Props {
   sessionId: string;
   language: Language;
   text: Messages;
+  enabled: boolean;
   questionText: string | null;
   onAnswer: (fact: string, value: string, nextQuestion: NextQuestion) => void;
 }
@@ -74,6 +75,7 @@ export default function LiveVoice({
   sessionId,
   language,
   text,
+  enabled,
   questionText,
   onAnswer,
 }: Props) {
@@ -116,8 +118,8 @@ export default function LiveVoice({
     const output = objectValue(serverContent?.outputTranscription);
     const inputText = textValue(input?.text);
     const outputText = textValue(output?.text);
-    if (inputText) appendTranscript(`You: ${inputText}`);
-    if (outputText) appendTranscript(`NiyamaSahaya: ${outputText}`);
+    if (inputText) appendTranscript(`${text.speakerYou}: ${inputText}`);
+    if (outputText) appendTranscript(`${text.speakerAssistant}: ${outputText}`);
 
     const modelTurn = objectValue(serverContent?.modelTurn);
     if (Array.isArray(modelTurn?.parts)) {
@@ -172,7 +174,7 @@ export default function LiveVoice({
     }
   }
 
-  async function stopAudioResources() {
+  const stopAudioResources = useCallback(async () => {
     processorRef.current?.disconnect();
     sourceRef.current?.disconnect();
     muteRef.current?.disconnect();
@@ -184,16 +186,16 @@ export default function LiveVoice({
     const context = contextRef.current;
     contextRef.current = null;
     if (context && context.state !== "closed") await context.close();
-  }
+  }, []);
 
-  async function stopVoice() {
+  const stopVoice = useCallback(async () => {
     const session = sessionRef.current;
     sessionRef.current = null;
     session?.close();
     await stopAudioResources();
     setActive(false);
     setConnecting(false);
-  }
+  }, [stopAudioResources]);
 
   async function startVoice() {
     setConnecting(true);
@@ -272,11 +274,15 @@ export default function LiveVoice({
     }
   }
 
+  useEffect(() => {
+    if (!enabled) void stopVoice();
+  }, [enabled, stopVoice]);
+
   useEffect(() => () => {
     sessionRef.current?.close();
     sessionRef.current = null;
     void stopAudioResources();
-  }, []);
+  }, [stopAudioResources]);
 
   return (
     <section className="voice-panel">
