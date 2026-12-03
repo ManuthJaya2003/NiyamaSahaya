@@ -83,22 +83,22 @@ export default function OfficerApp({ text }: Props) {
 
   return (
     <section className="officer-layout">
-      <header className="section-heading">
+      <header className="section-heading no-print">
         <div>
           <div className="eyebrow">LABOURDESK · OFFICER VIEW</div>
           <h1>{text.queue}</h1>
         </div>
         <button className="secondary-button" onClick={() => void refresh()}>{text.refresh}</button>
       </header>
-      {error && <p className="error-message" role="alert">{error}</p>}
-      <div className="queue-summary" role="group" aria-label={text.queueSummary}>
+      {error && <p className="error-message no-print" role="alert">{error}</p>}
+      <div className="queue-summary no-print" role="group" aria-label={text.queueSummary}>
         <div><span>{text.totalCases}</span><strong>{summary.total}</strong></div>
         <div><span>{text.newCases}</span><strong>{summary.newCases}</strong></div>
         <div><span>{text.documentsRequested}</span><strong>{summary.documentsRequested}</strong></div>
         <div><span>{text.highPriorityCases}</span><strong>{summary.highPriority}</strong></div>
       </div>
       <div className="officer-grid">
-        <div className="case-list">
+        <div className="case-list no-print">
           <div className="case-list-controls">
             <label className="field">
               <span>{text.searchCases}</span>
@@ -165,6 +165,9 @@ export default function OfficerApp({ text }: Props) {
               </div>
               <span className="priority-pill high">{text.priority} {selected.priority.score}</span>
             </div>
+            <button className="secondary-button no-print" onClick={() => window.print()}>
+              {text.printCase}
+            </button>
             <dl className="case-facts">
               <div><dt>{text.status}</dt><dd>{selected.status.replaceAll("_", " ")}</dd></div>
               <div><dt>{text.desk}</dt><dd>{selected.desk}</dd></div>
@@ -228,7 +231,7 @@ export default function OfficerApp({ text }: Props) {
                 </ol>
               </div>
             )}
-            <div className="officer-actions">
+            <div className="officer-actions no-print">
               <label className="field">
                 <span>{text.reason}</span>
                 <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
