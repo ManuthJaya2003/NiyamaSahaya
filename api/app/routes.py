@@ -198,13 +198,17 @@ def create_session(payload: SessionCreate) -> SessionOut:
 @router.post("/sessions/{session_id}/answers")
 def answer_session(session_id: str, payload: AnswerIn) -> dict[str, Any]:
     session = _session_or_404(session_id)
-    try:
-        facts = record_answer(session["facts"], payload.fact, payload.value)
-    except AnswerError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if payload.fact == "claimed_amount" and payload.value in (None, ""):
+        facts = {fact: value for fact, value in session["facts"].items() if fact != "claimed_amount"}
+    else:
+        try:
+            facts = record_answer(session["facts"], payload.fact, payload.value)
+        except AnswerError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     current_question = _next_question(session)
     optional_facts = {"claimed_amount"}
-    accepted = (
+    is_correction = payload.fact in session["facts"] and payload.fact not in optional_facts
+    accepted = is_correction or (
         payload.fact in optional_facts
         if current_question.done
         else payload.fact == current_question.fact

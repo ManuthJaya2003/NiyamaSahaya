@@ -103,14 +103,37 @@ def test_unclassified_issues_collect_summary_and_route_to_officer(client, issue_
     assert answer.status_code == 200
     assert answer.json()["next_question"]["done"] is True
 
+    correction = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "issue_summary", "value": "My employment ended without notice."},
+    )
+    assert correction.status_code == 200
+
     submitted = client.post(
         f"/api/sessions/{session_id}/submit",
         json={"issue_type": issue_type},
     )
     assert submitted.status_code == 200
     case = submitted.json()["case"]
-    assert case["facts"]["issue_summary"] == "My employment ended without an explanation."
+    assert case["facts"]["issue_summary"] == "My employment ended without notice."
     assert case["verdict"] == {"result": "needs_officer", "rule_ids": []}
+
+
+def test_answer_endpoint_allows_correction_without_skipping_current_question(client):
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "sector", "value": "shop"},
+    )
+
+    correction = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "sector", "value": "office"},
+    )
+
+    assert correction.status_code == 200
+    assert correction.json()["facts"]["sector"] == "office"
+    assert correction.json()["next_question"]["fact"] == "weekly_hours"
 
 
 def test_sqlite_store_migrates_existing_sessions_with_default_issue(tmp_path):
@@ -242,6 +265,14 @@ def test_optional_claim_amount_can_be_added_after_required_questions(client):
         f"/api/sessions/{session_id}/answers",
         json={"fact": "claimed_amount", "value": "15000"},
     )
+    cleared = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "claimed_amount", "value": None},
+    )
+    answer_again = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "claimed_amount", "value": "15000"},
+    )
     submitted = client.post(
         f"/api/sessions/{session_id}/submit",
         json={"issue_type": "unpaid_overtime"},
@@ -249,6 +280,9 @@ def test_optional_claim_amount_can_be_added_after_required_questions(client):
 
     assert answer.status_code == 200
     assert answer.json()["next_question"]["done"] is True
+    assert cleared.status_code == 200
+    assert "claimed_amount" not in cleared.json()["facts"]
+    assert answer_again.status_code == 200
     assert submitted.status_code == 200
     assert submitted.json()["case"]["facts"]["claimed_amount"] == 15000.0
 

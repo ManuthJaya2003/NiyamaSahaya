@@ -146,8 +146,13 @@ export default function WorkerApp({ language, text }: Props) {
     setBusy(true);
     setError("");
     try {
-      if (answers.claimed_amount?.trim()) {
-        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount);
+      for (const [fact, value] of Object.entries(answers)) {
+        if (fact !== "claimed_amount") {
+          await submitAnswer(sessionId, fact, value);
+        }
+      }
+      if ("claimed_amount" in answers) {
+        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount.trim() || null);
       }
       const submitted = await submitSession(sessionId, issue);
       setResult(submitted.case);
@@ -301,6 +306,60 @@ export default function WorkerApp({ language, text }: Props) {
             onChange={(event) => setAnswer("claimed_amount", event.target.value)}
           />
         </label>
+      )}
+
+      {nextQuestion?.done && Object.keys(answers).some((fact) => fact !== "claimed_amount") && (
+        <div className="question-card">
+          <div className="eyebrow">{text.reviewAnswers}</div>
+          <p className="muted">{text.reviewAnswersHint}</p>
+          {Object.entries(answers)
+            .filter(([fact]) => fact !== "claimed_amount")
+            .map(([fact, value]) => (
+              <label className="field" key={fact}>
+                <span>{fact.replaceAll("_", " ")}</span>
+                {fact === "sector" ? (
+                  <select
+                    disabled={busy}
+                    value={value}
+                    onChange={(event) => setAnswer(fact, event.target.value)}
+                  >
+                    <option value="shop">{text.shop}</option>
+                    <option value="office">{text.office}</option>
+                    <option value="other">{text.otherSector}</option>
+                  </select>
+                ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(fact) ? (
+                  <select
+                    disabled={busy}
+                    value={value}
+                    onChange={(event) => setAnswer(fact, event.target.value)}
+                  >
+                    <option value="true">{text.yes}</option>
+                    <option value="false">{text.no}</option>
+                  </select>
+                ) : fact === "issue_summary" ? (
+                  <>
+                    <textarea
+                      disabled={busy}
+                      rows={4}
+                      maxLength={500}
+                      value={value}
+                      onChange={(event) => setAnswer(fact, event.target.value)}
+                    />
+                    <small>{text.issueSummaryHint}</small>
+                  </>
+                ) : (
+                  <input
+                    disabled={busy}
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={value}
+                    onChange={(event) => setAnswer(fact, event.target.value)}
+                  />
+                )}
+              </label>
+            ))}
+        </div>
       )}
 
       <div className="upload-panel">
