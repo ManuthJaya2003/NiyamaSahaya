@@ -83,6 +83,36 @@ def test_session_requires_consent(client):
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize(
+    "issue_type",
+    ["wrongful_termination", "unknown"],
+)
+def test_unclassified_issues_collect_summary_and_route_to_officer(client, issue_type):
+    created = client.post(
+        "/api/sessions",
+        json={"language": "en", "consent": True, "issue_type": issue_type},
+    )
+    assert created.status_code == 201
+    session_id = created.json()["session_id"]
+    assert created.json()["next_question"]["fact"] == "issue_summary"
+
+    answer = client.post(
+        f"/api/sessions/{session_id}/answers",
+        json={"fact": "issue_summary", "value": "My employment ended without an explanation."},
+    )
+    assert answer.status_code == 200
+    assert answer.json()["next_question"]["done"] is True
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": issue_type},
+    )
+    assert submitted.status_code == 200
+    case = submitted.json()["case"]
+    assert case["facts"]["issue_summary"] == "My employment ended without an explanation."
+    assert case["verdict"] == {"result": "needs_officer", "rule_ids": []}
+
+
 def test_sqlite_store_migrates_existing_sessions_with_default_issue(tmp_path):
     database = tmp_path / "existing.sqlite3"
     with sqlite3.connect(database) as connection:

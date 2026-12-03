@@ -247,6 +247,17 @@ export default function WorkerApp({ language, text }: Props) {
                 <option value="no">{text.no}</option>
               </select>
             </label>
+          ) : nextQuestion.fact === "issue_summary" ? (
+            <label className="field">
+              <span>{nextQuestion.question[language]}</span>
+              <textarea
+                rows={4}
+                maxLength={500}
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              />
+              <small>{text.issueSummaryHint}</small>
+            </label>
           ) : (
             <label className="field">
               <span>{nextQuestion.question[language]}</span>

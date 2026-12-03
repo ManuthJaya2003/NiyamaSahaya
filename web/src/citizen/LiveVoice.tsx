@@ -30,6 +30,7 @@ const FACTS = [
   "contribution_paid_amount",
   "epf_paid_by_employer",
   "etf_paid_by_employer",
+  "issue_summary",
 ];
 
 const DECLARATION = {
@@ -39,7 +40,7 @@ const DECLARATION = {
     type: Type.OBJECT,
     properties: {
       fact: { type: Type.STRING, enum: FACTS },
-      value: { type: Type.STRING, description: "The worker's answer as a number, yes/no or short word." },
+      value: { type: Type.STRING, description: "The worker's answer as a number, yes/no, short word, or brief issue description." },
     },
     required: ["fact", "value"],
   },

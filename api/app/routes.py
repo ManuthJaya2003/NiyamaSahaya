@@ -90,6 +90,22 @@ INTAKE_QUESTIONS = {
             ta="எத்தனை மாதங்களாக பங்களிப்புகள் செலுத்தப்படவில்லை?",
         ),
     ],
+    "wrongful_termination": [
+        Question(
+            fact="issue_summary",
+            en="Briefly describe what happened with your employment.",
+            si="ඔබගේ රැකියාව සම්බන්ධයෙන් සිදු වූ දේ කෙටියෙන් විස්තර කරන්න.",
+            ta="உங்கள் வேலை தொடர்பாக என்ன நடந்தது என்பதைச் சுருக்கமாக விவரிக்கவும்.",
+        ),
+    ],
+    "unknown": [
+        Question(
+            fact="issue_summary",
+            en="Briefly describe the workplace issue you need help with.",
+            si="ඔබට සහාය අවශ්‍ය සේවා ස්ථානයේ ගැටලුව කෙටියෙන් විස්තර කරන්න.",
+            ta="உங்களுக்கு உதவி தேவைப்படும் பணியிடப் பிரச்சினையைச் சுருக்கமாக விவரிக்கவும்.",
+        ),
+    ],
 }
 
 

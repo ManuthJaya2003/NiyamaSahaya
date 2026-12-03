@@ -43,6 +43,15 @@ def test_sector_text_is_normalised_and_limited():
         coerce("sector", "x" * 100)
 
 
+def test_issue_summary_preserves_unicode_and_enforces_length():
+    summary = "எனது வேலை முடிக்கப்பட்டது"
+    assert coerce("issue_summary", f" {summary} ") == summary
+    with pytest.raises(AnswerError):
+        coerce("issue_summary", "   ")
+    with pytest.raises(AnswerError):
+        coerce("issue_summary", "x" * 501)
+
+
 def test_unknown_fact_rejected():
     with pytest.raises(AnswerError):
         coerce("nic_number", "199012345678")
