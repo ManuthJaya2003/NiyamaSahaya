@@ -83,6 +83,12 @@ export default function OfficerApp({ text }: Props) {
   );
   const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
+  const activeFilterCount = [
+    search.trim() !== "",
+    statusFilter !== "all",
+    deskFilter !== "all",
+    priorityFilter !== "all",
+  ].filter(Boolean).length;
 
   useEffect(() => {
     setSelectedId((current) =>
@@ -143,6 +149,13 @@ export default function OfficerApp({ text }: Props) {
     }
   }
 
+  function clearFilters() {
+    setSearch("");
+    setStatusFilter("all");
+    setDeskFilter("all");
+    setPriorityFilter("all");
+  }
+
   return (
     <section className="officer-layout">
       <header className="section-heading no-print">
@@ -159,17 +172,21 @@ export default function OfficerApp({ text }: Props) {
         <div><span>{text.documentsRequested}</span><strong>{summary.documentsRequested}</strong></div>
         <div><span>{text.highPriorityCases}</span><strong>{summary.highPriority}</strong></div>
       </div>
-      <div className="officer-grid">
-        <div className="case-list no-print">
-          <div className="case-list-controls">
-            <label className="field">
-              <span>{text.searchCases}</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
+      <div className="case-list-controls no-print">
+        <label className="field">
+          <span>{text.searchCases}</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <details className="case-filters">
+          <summary>
+            {text.filters}
+            {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
+          </summary>
+          <div className="case-filter-grid">
             <label className="field">
               <span>{text.filterByStatus}</span>
               <select
@@ -204,21 +221,25 @@ export default function OfficerApp({ text }: Props) {
                 <option value="high">{text.highPriorityOnly} (≥{HIGH_PRIORITY_THRESHOLD})</option>
               </select>
             </label>
+            {activeFilterCount > 0 && (
+              <button className="secondary-button clear-queue-filters" onClick={clearFilters}>
+                {text.clearFilters}
+              </button>
+            )}
+          </div>
+        </details>
+      </div>
+      <div className="officer-grid">
+        <div className="case-list no-print">
+          <div className="case-list-heading">
+            <strong>{filteredCases.length} {text.casesShown}</strong>
             <small className="muted">{text.priorityOrder}</small>
           </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
           {cases.length > 0 && filteredCases.length === 0 && (
             <div className="case-empty-filter">
               <p className="muted">{text.noMatchingCases}</p>
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  setSearch("");
-                  setStatusFilter("all");
-                  setDeskFilter("all");
-                  setPriorityFilter("all");
-                }}
-              >
+              <button className="secondary-button" onClick={clearFilters}>
                 {text.clearFilters}
               </button>
             </div>
@@ -230,13 +251,16 @@ export default function OfficerApp({ text }: Props) {
               onClick={() => setSelectedId(item.case_id)}
             >
               <span className="case-row-top">
-                <strong>{item.case_id.slice(0, 8)}</strong>
+                <strong>{item.case_id}</strong>
                 <span className={`priority-pill ${item.priority.score >= HIGH_PRIORITY_THRESHOLD ? "high" : ""}`}>
                   {text.priority} {item.priority.score}
                 </span>
               </span>
               <span>{issueTypeLabel(item.issue_type, text)}</span>
-              <span className="muted">{text.status}: {text.caseStatuses[item.status]}</span>
+              <span className="case-row-meta">
+                <span className="status-pill">{text.caseStatuses[item.status]}</span>
+                <span className="muted">{text.desk}: {text.caseDesks[item.desk]}</span>
+              </span>
             </button>
           ))}
         </div>
