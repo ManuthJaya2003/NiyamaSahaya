@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterCases, sortCasesByPriority } from "./caseFilters";
+import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
 
 const cases = [
   {
@@ -51,5 +51,20 @@ describe("officer case filters", () => {
       "term-0003",
       "ot-0001",
     ]);
+  });
+
+  it("counts queue totals independently of current filters", () => {
+    expect(summarizeCases(cases)).toEqual({
+      total: 3,
+      newCases: 1,
+      documentsRequested: 1,
+      highPriority: 2,
+    });
+    expect(summarizeCases([])).toEqual({
+      total: 0,
+      newCases: 0,
+      documentsRequested: 0,
+      highPriority: 0,
+    });
   });
 });

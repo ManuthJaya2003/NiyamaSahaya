@@ -121,6 +121,10 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 .officer-layout { width: 100%; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
 .section-heading h1 { margin-bottom: 0; }
+.queue-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.queue-summary > div { display: flex; flex-direction: column; gap: 7px; padding: 14px; background: #fff; border: 1px solid #e0e8e8; border-radius: 12px; }
+.queue-summary span { color: #74848c; font-size: 11px; }
+.queue-summary strong { color: #172c3c; font-size: 23px; }
 .officer-grid { display: grid; grid-template-columns: minmax(240px, .75fr) minmax(0, 1.5fr); gap: 18px; align-items: start; }
 .case-list, .case-detail { background: #fff; border: 1px solid #e0e8e8; border-radius: 14px; }
 .case-list { overflow: hidden; }
@@ -154,6 +158,7 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
   .top-controls { width: 100%; justify-content: space-between; }
   .page-content { padding: 24px 14px 40px; }
   .form-grid, .officer-grid { grid-template-columns: 1fr; }
+  .queue-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .officer-actions { grid-template-columns: 1fr; }
   .officer-actions > .field:first-child, .action-buttons { grid-column: auto; }
   .case-facts { grid-template-columns: 1fr 1fr; }

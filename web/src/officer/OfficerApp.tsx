@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchCases, updateCase, type CaseRecord, type CaseStatus, type Desk } from "../lib/api";
 import type { Messages } from "../i18n";
-import { filterCases, sortCasesByPriority } from "./caseFilters";
+import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
 
 interface Props {
   text: Messages;
@@ -32,6 +32,7 @@ export default function OfficerApp({ text }: Props) {
     () => sortCasesByPriority(filterCases(cases, search, statusFilter, deskFilter)),
     [cases, search, statusFilter, deskFilter],
   );
+  const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
 
   useEffect(() => {
@@ -90,6 +91,12 @@ export default function OfficerApp({ text }: Props) {
         <button className="secondary-button" onClick={() => void refresh()}>{text.refresh}</button>
       </header>
       {error && <p className="error-message" role="alert">{error}</p>}
+      <div className="queue-summary" role="group" aria-label={text.queueSummary}>
+        <div><span>{text.totalCases}</span><strong>{summary.total}</strong></div>
+        <div><span>{text.newCases}</span><strong>{summary.newCases}</strong></div>
+        <div><span>{text.documentsRequested}</span><strong>{summary.documentsRequested}</strong></div>
+        <div><span>{text.highPriorityCases}</span><strong>{summary.highPriority}</strong></div>
+      </div>
       <div className="officer-grid">
         <div className="case-list">
           <div className="case-list-controls">

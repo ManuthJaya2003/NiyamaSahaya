@@ -34,3 +34,12 @@ export function sortCasesByPriority<T extends FilterableCase>(cases: readonly T[
       right.priority.score - left.priority.score || left.case_id.localeCompare(right.case_id),
   );
 }
+
+export function summarizeCases<T extends FilterableCase>(cases: readonly T[]) {
+  return {
+    total: cases.length,
+    newCases: cases.filter((item) => item.status === "new").length,
+    documentsRequested: cases.filter((item) => item.status === "documents_requested").length,
+    highPriority: cases.filter((item) => item.priority.score >= 50).length,
+  };
+}
