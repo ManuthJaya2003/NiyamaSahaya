@@ -131,6 +131,22 @@ export default function OfficerApp({ text }: Props) {
               <div className="notice"><strong>{text.missing}</strong><ul>{selected.missing_documents.map((item) => <li key={item}>{item.replaceAll("_", " ")}</li>)}</ul></div>
             )}
             {selected.explanation && <p className="explanation">{selected.explanation}</p>}
+            {selected.audit.length > 0 && (
+              <div className="notice">
+                <strong>{text.auditHistory}</strong>
+                <ol>
+                  {[...selected.audit].reverse().map((entry, index) => (
+                    <li key={`${entry.action}-${index}`}>
+                      <strong>{entry.action.replaceAll("_", " ")}</strong>: {entry.reason}
+                      {entry.new_desk && <> · {text.desk}: {entry.new_desk}</>}
+                      {entry.new_priority_score != null && (
+                        <> · {text.newScore}: {entry.new_priority_score}</>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
             <div className="officer-actions">
               <label className="field">
                 <span>{text.reason}</span>

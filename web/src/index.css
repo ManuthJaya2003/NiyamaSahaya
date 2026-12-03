@@ -69,6 +69,8 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
   border: 1px solid #e0ebea; border-radius: 10px; line-height: 1.55; font-size: 14px;
 }
 .notice ul { margin: 7px 0 0; padding-left: 20px; }
+.notice ol { margin: 7px 0 0; padding-left: 20px; }
+.notice li + li { margin-top: 6px; }
 .consent-row { display: flex; align-items: flex-start; gap: 10px; margin: 23px 0; color: #41545e; font-size: 14px; line-height: 1.5; }
 .consent-row input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #087e70; flex: 0 0 auto; }
 .field { display: flex; flex-direction: column; gap: 7px; color: #344a56; font-size: 13px; font-weight: 650; }
