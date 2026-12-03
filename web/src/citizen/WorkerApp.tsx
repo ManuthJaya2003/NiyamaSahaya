@@ -300,11 +300,16 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
       {nextQuestion && !nextQuestion.done && nextQuestion.question && nextQuestion.fact && (
         <div className="question-card">
           <div className="eyebrow">{text.questionProgress}</div>
-          <h2>{nextQuestion.question[language]}</h2>
+          <h2 id="intake-question">{nextQuestion.question[language]}</h2>
           {nextQuestion.fact === "sector" ? (
             <label className="field">
               <span>{text.sector}</span>
-              <select disabled={busy} value={answerValue} onChange={(event) => setAnswerValue(event.target.value)}>
+              <select
+                aria-labelledby="intake-question"
+                disabled={busy}
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              >
                 <option value="">—</option>
                 <option value="shop">{text.shop}</option>
                 <option value="office">{text.office}</option>
@@ -312,18 +317,22 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
               </select>
             </label>
           ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(nextQuestion.fact) ? (
-            <label className="field">
-              <span>{nextQuestion.question[language]}</span>
-              <select disabled={busy} value={answerValue} onChange={(event) => setAnswerValue(event.target.value)}>
+            <div className="field">
+              <select
+                aria-labelledby="intake-question"
+                disabled={busy}
+                value={answerValue}
+                onChange={(event) => setAnswerValue(event.target.value)}
+              >
                 <option value="">—</option>
                 <option value="yes">{text.yes}</option>
                 <option value="no">{text.no}</option>
               </select>
-            </label>
+            </div>
           ) : nextQuestion.fact === "issue_summary" ? (
-            <label className="field">
-              <span>{nextQuestion.question[language]}</span>
+            <div className="field">
               <textarea
+                aria-labelledby="intake-question"
                 disabled={busy}
                 rows={4}
                 maxLength={500}
@@ -331,11 +340,11 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
                 onChange={(event) => setAnswerValue(event.target.value)}
               />
               <small>{text.issueSummaryHint}</small>
-            </label>
+            </div>
           ) : (
-            <label className="field">
-              <span>{nextQuestion.question[language]}</span>
+            <div className="field">
               <input
+                aria-labelledby="intake-question"
                 disabled={busy}
                 type="number"
                 min={0}
@@ -343,7 +352,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
                 value={answerValue}
                 onChange={(event) => setAnswerValue(event.target.value)}
               />
-            </label>
+            </div>
           )}
           {error && <p className="error-message" role="alert">{error}</p>}
           <button className="primary-button" disabled={busy} onClick={() => void advanceQuestion()}>
