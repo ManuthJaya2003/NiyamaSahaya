@@ -287,6 +287,24 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     }
   }
 
+  /** Abandon this intake and go back to the issue selector. */
+  function changeIssue() {
+    const hasInput =
+      Object.values(answers).some((value) => value.trim() !== "") || extraction !== null || file !== null;
+    if (hasInput && !window.confirm(text.changeIssueConfirm)) return;
+    setScreen("welcome");
+    setSessionId("");
+    setAnswers({});
+    setSessionFacts({});
+    setNextQuestion(null);
+    clearSelectedPhoto();
+    setManualEntryOpen(false);
+    setManualValues(emptyManualValues);
+    setPayslipSaved(false);
+    setError("");
+    onFlowActive(false);
+  }
+
   function startAnotherCase() {
     setScreen("welcome");
     setConsent(false);
@@ -413,6 +431,11 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     <section className="worker-card">
       <div className="eyebrow">GRAMASAHAYA · {text.newCaseStep}</div>
       <h1>{text[issueChoices.find((choice) => choice.id === issue)?.label ?? "unknown"]}</h1>
+      <div className="change-issue-row">
+        <button type="button" className="ghost-button" onClick={changeIssue}>
+          ← {text.changeIssue}
+        </button>
+      </div>
 
       <Suspense fallback={<p className="muted">{text.voiceLoading}</p>}>
         <LiveVoice

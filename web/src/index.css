@@ -340,3 +340,6 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
   content: ""; animation: ns-spin .8s linear infinite;
 }
 @keyframes ns-spin { to { transform: rotate(360deg); } }
+
+.change-issue-row { margin: -6px 0 18px; }
+.change-issue-row .ghost-button { min-height: 38px; padding: 6px 12px; font-size: 13px; }
