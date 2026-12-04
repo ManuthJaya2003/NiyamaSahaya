@@ -99,6 +99,25 @@ function answerKindValue(kind: FieldKind, value: string): boolean | number | str
   return value;
 }
 
+/** Voice returns booleans as "true"/"false"; the form uses "yes"/"no". */
+function normalizeAnswer(fact: string, value: string, fields: IntakeField[]): string {
+  const kind = fields.find((field) => field.fact === fact)?.kind;
+  if (kind === "yesno") {
+    if (value === "true") return "yes";
+    if (value === "false") return "no";
+  }
+  return value;
+}
+
+/** Does the local answer already match what the session has saved? */
+function sameAsSaved(kind: FieldKind, saved: unknown, value: string): boolean {
+  if (kind === "yesno") {
+    const normalized = saved === true ? "yes" : saved === false ? "no" : String(saved);
+    return normalized === value;
+  }
+  return String(saved) === value;
+}
+
 export default function WorkerApp({ language, text, active, onFlowActive }: Props) {
   const [screen, setScreen] = useState<"welcome" | "form" | "result">("welcome");
   const [consent, setConsent] = useState(false);
@@ -137,8 +156,9 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
 
   /** Voice answers come back already submitted to the session. */
   function acceptVoiceAnswer(fact: string, value: string, question: NextQuestion) {
-    setAnswer(fact, value);
-    setSessionFacts((current) => ({ ...current, [fact]: value }));
+    const normalized = normalizeAnswer(fact, value, fields);
+    setAnswer(fact, normalized);
+    setSessionFacts((current) => ({ ...current, [fact]: normalized }));
     setNextQuestion(question);
   }
 
@@ -241,32 +261,44 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     setBusy(true);
     setError("");
     try {
+      // Track the engine's next question locally: setState is asynchronous
+      // and would leave the loop reading a stale value.
+      let question = nextQuestion;
+
       // 1. Push corrections for answers already saved to the session.
       for (const field of fields) {
         const value = answers[field.fact];
         const saved = sessionFacts[field.fact];
-        if (saved !== undefined && String(saved) !== value) {
+        if (saved !== undefined && !sameAsSaved(field.kind, saved, value)) {
           const response = await submitAnswer(sessionId, field.fact, answerKindValue(field.kind, value));
           setSessionFacts(response.facts);
-          setNextQuestion(response.next_question);
+          question = response.next_question;
         }
       }
-      // 2. Answer any questions the engine still requires.
+
+      // 2. Answer any questions the engine still requires, in its order.
       let guard = 0;
-      while (nextQuestion && !nextQuestion.done && guard < 20) {
+      while (question && !question.done && guard < 20) {
         guard += 1;
-        const fact = nextQuestion.fact;
+        const fact = question.fact;
         if (!fact) break;
         const value = answers[fact];
         if (value === undefined || value.trim() === "") {
           setError(text.answerRequired);
           return;
         }
-        const kind = fields.find((field) => field.fact === fact)?.kind ?? "summary";
-        const response = await submitAnswer(sessionId, fact, answerKindValue(kind as FieldKind, value));
+        const kind = (fields.find((field) => field.fact === fact)?.kind ?? "summary") as FieldKind;
+        const response = await submitAnswer(sessionId, fact, answerKindValue(kind, value));
         setSessionFacts(response.facts);
-        setNextQuestion(response.next_question);
+        question = response.next_question;
       }
+      setNextQuestion(question);
+
+      if (question && !question.done) {
+        setError(text.answerRequired);
+        return;
+      }
+
       // 3. Optional claimed amount.
       if ("claimed_amount" in answers) {
         const response = await submitAnswer(
