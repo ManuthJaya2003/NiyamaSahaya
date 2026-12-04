@@ -5,8 +5,8 @@ from collections.abc import Callable
 
 from app.config import get_settings
 
-RETRYABLE = {429, 500, 503}
-REQUEST_TIMEOUT_MS = 8_000
+RETRYABLE = {429, 500, 503, 504}
+REQUEST_TIMEOUT_MS = 60_000
 
 # generate(prompt, document_bytes, mime_type) -> raw model text (JSON)
 Generate = Callable[[str, bytes, str], str]
