@@ -14,12 +14,12 @@ Generate = Callable[[str, bytes, str], str]
 GenerateText = Callable[[str], str]
 
 
-def _make_caller(json_output: bool, *, retry_transient: bool = True, vision: bool = False):
+def _make_caller(json_output: bool, *, retry_transient: bool = True, fast: bool = False):
     """Return call(contents) with retry on busy errors, then the fallback model.
 
-    temperature, top_p and top_k stay unset on purpose. Vision (payslip
-    extraction) runs on the fast MODEL_VISION model; the big text model is
-    far slower on images.
+    temperature, top_p and top_k stay unset on purpose. Short tasks (payslip
+    extraction, rephrasing) run on the fast MODEL_FAST model; the big text
+    model is several times slower.
     """
     from google import genai
     from google.genai import errors, types
@@ -46,12 +46,12 @@ def _make_caller(json_output: bool, *, retry_transient: bool = True, vision: boo
         last_error: Exception | None = None
         models = (
             (
-                (settings.model_vision, settings.model_vision, settings.model_text_fallback)
-                if vision
+                (settings.model_fast, settings.model_fast, settings.model_text_fallback)
+                if fast
                 else (settings.model_text, settings.model_text, settings.model_text_fallback)
             )
             if retry_transient
-            else ((settings.model_vision,) if vision else (settings.model_text,))
+            else ((settings.model_fast,) if fast else (settings.model_text,))
         )
         for model in models:
             try:
@@ -71,7 +71,7 @@ def _make_caller(json_output: bool, *, retry_transient: bool = True, vision: boo
 
 def gemini_generate() -> Generate:
     """Document or image plus prompt in, JSON text out."""
-    call, types = _make_caller(json_output=True, vision=True)
+    call, types = _make_caller(json_output=True, fast=True)
 
     def generate(prompt: str, document: bytes, mime_type: str) -> str:
         return call([types.Part.from_bytes(data=document, mime_type=mime_type), prompt])
@@ -80,6 +80,7 @@ def gemini_generate() -> Generate:
 
 
 def gemini_text() -> GenerateText:
-    """Prompt in, plain text out."""
-    call, _ = _make_caller(json_output=False, retry_transient=False)
+    """Prompt in, plain text out. Runs on the fast model: short rephrase
+    tasks (case explanations) do not need the big model."""
+    call, _ = _make_caller(json_output=False, retry_transient=False, fast=True)
     return lambda prompt: call([prompt])

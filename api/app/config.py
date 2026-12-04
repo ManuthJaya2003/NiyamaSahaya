@@ -23,12 +23,12 @@ class Settings:
     model_text: str
     model_live: str
     model_text_fallback: str
-    model_vision: str
+    model_fast: str
     store: str
     google_cloud_project: str | None
 
     def __repr__(self) -> str:  # never print the key
-        return f"Settings(model_text={self.model_text!r}, model_live={self.model_live!r}, model_vision={self.model_vision!r}, store={self.store!r})"
+        return f"Settings(model_text={self.model_text!r}, model_live={self.model_live!r}, model_fast={self.model_fast!r}, store={self.store!r})"
 
 
 def get_settings() -> Settings:
@@ -37,7 +37,7 @@ def get_settings() -> Settings:
         model_text=os.getenv("MODEL_TEXT", "gemini-3.8-flash"),
         model_live=os.getenv("MODEL_LIVE", "gemini-3.8-live"),
         model_text_fallback=os.getenv("MODEL_TEXT_FALLBACK", "gemini-3.6-flash"),
-        model_vision=os.getenv("MODEL_VISION", "gemini-3.5-flash-lite"),
+        model_fast=os.getenv("MODEL_FAST", "gemini-3.5-flash-lite"),
         store=os.getenv("STORE", "sqlite"),
         google_cloud_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
     )
