@@ -119,12 +119,12 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     }
   }
 
-  async function readPayslip() {
-    if (!sessionId || !file) return;
+  async function readPayslip(photo: File | null = file) {
+    if (!sessionId || !photo) return;
     setBusy(true);
     setError("");
     try {
-      const data = await extractPayslip(sessionId, file);
+      const data = await extractPayslip(sessionId, photo);
       setExtraction(data);
       setExtractedValues(Object.fromEntries(data.fields.map((field) => [field.name, asString(field.value)])));
       setPayslipSaved(false);
@@ -531,31 +531,37 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
                 capture="environment"
                 disabled={busy}
                 onChange={(event) => {
-                  setFile(event.target.files?.[0] ?? null);
+                  const chosen = event.target.files?.[0] ?? null;
+                  setFile(chosen);
                   setExtraction(null);
                   setExtractedValues({});
                   setPayslipSaved(false);
                   setError("");
+                  if (chosen) void readPayslip(chosen);
                 }}
               />
+              <small className="field-hint">{text.payslipAutoHint}</small>
             </label>
+            {file && !extraction && busy && (
+              <p className="success-message" role="status">{text.readingPayslip}</p>
+            )}
             <div className="upload-actions">
-              {file && !extraction && (
-                <>
-                  <button className="secondary-button" disabled={busy} onClick={readPayslip}>
-                    {text.extract}
-                  </button>
-                  <button
-                    className="secondary-button"
-                    disabled={busy}
-                    onClick={() => {
-                      clearSelectedPhoto();
-                      setError("");
-                    }}
-                  >
-                    {text.removePhoto}
-                  </button>
-                </>
+              {file && (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() => {
+                    clearSelectedPhoto();
+                    setError("");
+                  }}
+                >
+                  {text.removePhoto}
+                </button>
+              )}
+              {file && !extraction && !busy && (
+                <button className="secondary-button" onClick={() => void readPayslip()}>
+                  {text.extract}
+                </button>
               )}
               {!extraction && (
                 <button
