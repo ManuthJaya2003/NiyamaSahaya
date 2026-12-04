@@ -7,7 +7,7 @@ from google import genai
 from google.genai import errors
 
 
-def test_text_generation_uses_short_timeout_and_does_not_retry(monkeypatch):
+def test_text_generation_uses_long_timeout_and_does_not_retry(monkeypatch):
     settings = replace(get_settings(), gemini_api_key="test-key")
     monkeypatch.setattr(gemini_client, "get_settings", lambda: settings)
     calls = []
@@ -29,7 +29,7 @@ def test_text_generation_uses_short_timeout_and_does_not_retry(monkeypatch):
     with pytest.raises(errors.APIError):
         gemini_client.gemini_text()("Explain this case.")
 
-    assert client_options["http_options"].timeout == 8_000
+    assert client_options["http_options"].timeout == gemini_client.REQUEST_TIMEOUT_MS
     assert client_options["http_options"].retry_options.attempts == 1
     assert len(calls) == 1
-    assert calls[0]["model"] == settings.model_text
+    assert calls[0]["model"] == settings.model_fast

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   confirmPayslipFields,
@@ -37,8 +37,85 @@ const issueChoices: Array<{ id: IssueType; label: IssueLabel }> = [
   { id: "unknown", label: "unknown" },
 ];
 
+type FieldKind = "yesno" | "number" | "sector" | "summary";
+
+interface IntakeField {
+  fact: string;
+  kind: FieldKind;
+  labelKey: "epfPaid" | "etfPaid" | "monthsUnpaid" | "weeklyHours" | "overtimeHours" | "sector" | "issueSummary";
+}
+
+/** All intake questions for an issue, shown in a single window. */
+const intakeFields: Record<IssueType, IntakeField[]> = {
+  unpaid_epf_etf: [
+    { fact: "epf_paid_by_employer", kind: "yesno", labelKey: "epfPaid" },
+    { fact: "etf_paid_by_employer", kind: "yesno", labelKey: "etfPaid" },
+    { fact: "months_unpaid", kind: "number", labelKey: "monthsUnpaid" },
+  ],
+  unpaid_overtime: [
+    { fact: "sector", kind: "sector", labelKey: "sector" },
+    { fact: "weekly_hours", kind: "number", labelKey: "weeklyHours" },
+    { fact: "overtime_hours_month", kind: "number", labelKey: "overtimeHours" },
+  ],
+  wrongful_termination: [
+    { fact: "issue_summary", kind: "summary", labelKey: "issueSummary" },
+  ],
+  unknown: [
+    { fact: "issue_summary", kind: "summary", labelKey: "issueSummary" },
+  ],
+};
+
+const manualPayslipFields = [
+  "basic",
+  "total_earnings",
+  "ot_paid",
+  "epf_employee",
+  "epf_employer",
+  "etf_employer",
+  "net_pay",
+  "pay_period",
+] as const;
+
+type ManualPayslipField = (typeof manualPayslipFields)[number];
+
+const emptyManualValues: Record<ManualPayslipField, string> = {
+  basic: "",
+  total_earnings: "",
+  ot_paid: "",
+  epf_employee: "",
+  epf_employer: "",
+  etf_employer: "",
+  net_pay: "",
+  pay_period: "",
+};
+
 function asString(value: string | number | null): string {
   return value == null ? "" : String(value);
+}
+
+function answerKindValue(kind: FieldKind, value: string): boolean | number | string {
+  if (kind === "yesno") return value === "yes";
+  if (kind === "number") return value === "" ? "" : Number(value);
+  return value;
+}
+
+/** Voice returns booleans as "true"/"false"; the form uses "yes"/"no". */
+function normalizeAnswer(fact: string, value: string, fields: IntakeField[]): string {
+  const kind = fields.find((field) => field.fact === fact)?.kind;
+  if (kind === "yesno") {
+    if (value === "true") return "yes";
+    if (value === "false") return "no";
+  }
+  return value;
+}
+
+/** Does the local answer already match what the session has saved? */
+function sameAsSaved(kind: FieldKind, saved: unknown, value: string): boolean {
+  if (kind === "yesno") {
+    const normalized = saved === true ? "yes" : saved === false ? "no" : String(saved);
+    return normalized === value;
+  }
+  return String(saved) === value;
 }
 
 export default function WorkerApp({ language, text, active, onFlowActive }: Props) {
@@ -47,28 +124,48 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
   const [sessionId, setSessionId] = useState("");
   const [issue, setIssue] = useState<IssueType>("unpaid_epf_etf");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [sessionFacts, setSessionFacts] = useState<Record<string, unknown>>({});
   const [nextQuestion, setNextQuestion] = useState<NextQuestion | null>(null);
-  const [answerValue, setAnswerValue] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [extraction, setExtraction] = useState<DocumentExtraction | null>(null);
   const [extractedValues, setExtractedValues] = useState<Record<string, string>>({});
+  const [manualEntryOpen, setManualEntryOpen] = useState(false);
+  const [manualValues, setManualValues] = useState<Record<ManualPayslipField, string>>(emptyManualValues);
+  const [payslipSaved, setPayslipSaved] = useState(false);
   const [result, setResult] = useState<CaseRecord | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const fields = intakeFields[issue];
+  const allAnswered = useMemo(
+    () => fields.every((field) => (answers[field.fact] ?? "").trim() !== ""),
+    [fields, answers],
+  );
+
+  function clearSelectedPhoto() {
+    setFile(null);
+    setExtraction(null);
+    setExtractedValues({});
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   function setAnswer(fact: string, value: string) {
     setAnswers((current) => ({ ...current, [fact]: value }));
   }
 
+  /** Voice answers come back already submitted to the session. */
   function acceptVoiceAnswer(fact: string, value: string, question: NextQuestion) {
-    setAnswer(fact, value);
+    const normalized = normalizeAnswer(fact, value, fields);
+    setAnswer(fact, normalized);
+    setSessionFacts((current) => ({ ...current, [fact]: normalized }));
     setNextQuestion(question);
-    setAnswerValue("");
   }
 
-  useEffect(() => {
-    setAnswerValue(nextQuestion?.fact ? answers[nextQuestion.fact] ?? "" : "");
-  }, [nextQuestion?.fact]);
+  const voiceQuestionText = useMemo(() => {
+    const pending = fields.find((field) => (answers[field.fact] ?? "").trim() === "");
+    return pending ? text[pending.labelKey] : null;
+  }, [fields, answers, text]);
 
   async function begin() {
     setBusy(true);
@@ -86,14 +183,15 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     }
   }
 
-  async function readPayslip() {
-    if (!sessionId || !file) return;
+  async function readPayslip(photo: File | null = file) {
+    if (!sessionId || !photo) return;
     setBusy(true);
     setError("");
     try {
-      const data = await extractPayslip(sessionId, file);
+      const data = await extractPayslip(sessionId, photo);
       setExtraction(data);
       setExtractedValues(Object.fromEntries(data.fields.map((field) => [field.name, asString(field.value)])));
+      setPayslipSaved(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not read the payslip.");
     } finally {
@@ -110,7 +208,8 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         extraction.fields.map((field) => [field.name, extractedValues[field.name] || null]),
       );
       await confirmPayslipFields(sessionId, values);
-      setExtraction(null);
+      clearSelectedPhoto();
+      setPayslipSaved(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save payslip fields.");
     } finally {
@@ -118,39 +217,98 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     }
   }
 
-  async function advanceQuestion() {
-    if (!sessionId || !nextQuestion?.fact) return;
-    if (!answerValue.trim()) {
-      setError(text.answerRequired);
+  async function saveManualPayslip() {
+    if (!sessionId) return;
+    const values: Record<string, string | number | null> = {};
+    for (const field of manualPayslipFields) {
+      const value = manualValues[field].trim();
+      if (!value) continue;
+      if (field === "pay_period") {
+        values[field] = value;
+        continue;
+      }
+      const amount = Number(value);
+      if (!Number.isFinite(amount) || amount < 0) {
+        setError(text.invalidPayslipValue);
+        return;
+      }
+      values[field] = amount;
+    }
+    if (Object.keys(values).length === 0) {
+      setError(text.manualPayslipRequired);
       return;
     }
     setBusy(true);
     setError("");
     try {
-      const response = await submitAnswer(sessionId, nextQuestion.fact, answerValue);
-      setAnswer(nextQuestion.fact, String(response.facts[nextQuestion.fact]));
-      setNextQuestion(response.next_question);
-      setAnswerValue("");
+      await confirmPayslipFields(sessionId, values);
+      setManualEntryOpen(false);
+      setManualValues(emptyManualValues);
+      setPayslipSaved(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not save your answer.");
+      setError(reason instanceof Error ? reason.message : "Could not save payslip fields.");
     } finally {
       setBusy(false);
     }
   }
 
   async function submit() {
-    if (!sessionId || !nextQuestion?.done) return;
+    if (!sessionId || busy) return;
+    if (!allAnswered) {
+      setError(text.answerRequired);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      for (const [fact, value] of Object.entries(answers)) {
-        if (fact !== "claimed_amount") {
-          await submitAnswer(sessionId, fact, value);
+      // Track the engine's next question locally: setState is asynchronous
+      // and would leave the loop reading a stale value.
+      let question = nextQuestion;
+
+      // 1. Push corrections for answers already saved to the session.
+      for (const field of fields) {
+        const value = answers[field.fact];
+        const saved = sessionFacts[field.fact];
+        if (saved !== undefined && !sameAsSaved(field.kind, saved, value)) {
+          const response = await submitAnswer(sessionId, field.fact, answerKindValue(field.kind, value));
+          setSessionFacts(response.facts);
+          question = response.next_question;
         }
       }
-      if ("claimed_amount" in answers) {
-        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount.trim() || null);
+
+      // 2. Answer any questions the engine still requires, in its order.
+      let guard = 0;
+      while (question && !question.done && guard < 20) {
+        guard += 1;
+        const fact = question.fact;
+        if (!fact) break;
+        const value = answers[fact];
+        if (value === undefined || value.trim() === "") {
+          setError(text.answerRequired);
+          return;
+        }
+        const kind = (fields.find((field) => field.fact === fact)?.kind ?? "summary") as FieldKind;
+        const response = await submitAnswer(sessionId, fact, answerKindValue(kind, value));
+        setSessionFacts(response.facts);
+        question = response.next_question;
       }
+      setNextQuestion(question);
+
+      if (question && !question.done) {
+        setError(text.answerRequired);
+        return;
+      }
+
+      // 3. Optional claimed amount.
+      if ("claimed_amount" in answers) {
+        const response = await submitAnswer(
+          sessionId,
+          "claimed_amount",
+          answers.claimed_amount.trim() || null,
+        );
+        setSessionFacts(response.facts);
+      }
+      // 4. Prepare the case.
       const submitted = await submitSession(sessionId, issue);
       setResult(submitted.case);
       setScreen("result");
@@ -161,16 +319,35 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     }
   }
 
+  /** Abandon this intake and go back to the issue selector. */
+  function changeIssue() {
+    const hasInput =
+      Object.values(answers).some((value) => value.trim() !== "") || extraction !== null || file !== null;
+    if (hasInput && !window.confirm(text.changeIssueConfirm)) return;
+    setScreen("welcome");
+    setSessionId("");
+    setAnswers({});
+    setSessionFacts({});
+    setNextQuestion(null);
+    clearSelectedPhoto();
+    setManualEntryOpen(false);
+    setManualValues(emptyManualValues);
+    setPayslipSaved(false);
+    setError("");
+    onFlowActive(false);
+  }
+
   function startAnotherCase() {
     setScreen("welcome");
     setConsent(false);
     setSessionId("");
     setAnswers({});
+    setSessionFacts({});
     setNextQuestion(null);
-    setAnswerValue("");
-    setFile(null);
-    setExtraction(null);
-    setExtractedValues({});
+    clearSelectedPhoto();
+    setManualEntryOpen(false);
+    setManualValues(emptyManualValues);
+    setPayslipSaved(false);
     setResult(null);
     setError("");
     onFlowActive(false);
@@ -183,6 +360,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         <h1>{text.welcomeTitle}</h1>
         <p className="lead">{text.welcomeBody}</p>
         <div className="notice">{text.privacy}</div>
+        <div className="notice">{text.introNotice}</div>
         <label className="field issue-choice">
           <span>{text.chooseIssue}</span>
           <select disabled={busy} value={issue} onChange={(event) => setIssue(event.target.value as IssueType)}>
@@ -213,7 +391,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         <h1>{outcomeText}</h1>
         <p className="case-reference">{text.caseId}: {result.case_id}</p>
         {result.verdict.rule_ids.length === 0 && <div className="notice">{text.ruleNotice}</div>}
-        <p className="explanation">{result.explanation}</p>
+        {result.explanation && <p className="explanation">{result.explanation}</p>}
         {Object.keys(result.facts).length > 0 && (
           <div className="notice">
             <strong>{text.caseSummary}</strong>
@@ -285,165 +463,135 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     <section className="worker-card">
       <div className="eyebrow">GRAMASAHAYA · {text.newCaseStep}</div>
       <h1>{text[issueChoices.find((choice) => choice.id === issue)?.label ?? "unknown"]}</h1>
+      <div className="change-issue-row">
+        <button type="button" className="ghost-button" onClick={changeIssue}>
+          ← {text.changeIssue}
+        </button>
+      </div>
 
-      <Suspense fallback={<p className="muted">{text.voiceConnecting}</p>}>
+      <Suspense fallback={<p className="muted">{text.voiceLoading}</p>}>
         <LiveVoice
           sessionId={sessionId}
           language={language}
           text={text}
           enabled={active}
-          questionText={nextQuestion?.question ? nextQuestion.question[language] : null}
+          questionText={voiceQuestionText}
           onAnswer={acceptVoiceAnswer}
         />
       </Suspense>
 
-      {nextQuestion && !nextQuestion.done && nextQuestion.question && nextQuestion.fact && (
-        <div className="question-card">
-          <div className="eyebrow">{text.questionProgress}</div>
-          <h2 id="intake-question">{nextQuestion.question[language]}</h2>
-          {nextQuestion.fact === "sector" ? (
-            <label className="field">
-              <span>{text.sector}</span>
-              <select
-                aria-labelledby="intake-question"
-                disabled={busy}
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              >
-                <option value="">—</option>
-                <option value="shop">{text.shop}</option>
-                <option value="office">{text.office}</option>
-                <option value="other">{text.otherSector}</option>
-              </select>
+      <div className="question-card">
+        <div className="eyebrow">{text.allQuestions}</div>
+        <p className="muted">{text.allQuestionsHint}</p>
+        <div className="form-grid">
+          {fields.map((field) => (
+            <label className="field" key={field.fact}>
+              <span>{text[field.labelKey]}</span>
+              {field.kind === "sector" ? (
+                <select
+                  disabled={busy}
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                >
+                  <option value="">—</option>
+                  <option value="shop">{text.shop}</option>
+                  <option value="office">{text.office}</option>
+                  <option value="other">{text.otherSector}</option>
+                </select>
+              ) : field.kind === "yesno" ? (
+                <select
+                  disabled={busy}
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                >
+                  <option value="">—</option>
+                  <option value="yes">{text.yes}</option>
+                  <option value="no">{text.no}</option>
+                </select>
+              ) : field.kind === "summary" ? (
+                <textarea
+                  disabled={busy}
+                  rows={4}
+                  maxLength={500}
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                />
+              ) : (
+                <input
+                  disabled={busy}
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                />
+              )}
             </label>
-          ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(nextQuestion.fact) ? (
-            <div className="field">
-              <select
-                aria-labelledby="intake-question"
-                disabled={busy}
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              >
-                <option value="">—</option>
-                <option value="yes">{text.yes}</option>
-                <option value="no">{text.no}</option>
-              </select>
-            </div>
-          ) : nextQuestion.fact === "issue_summary" ? (
-            <div className="field">
-              <textarea
-                aria-labelledby="intake-question"
-                disabled={busy}
-                rows={4}
-                maxLength={500}
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              />
-              <small>{text.issueSummaryHint}</small>
-            </div>
-          ) : (
-            <div className="field">
-              <input
-                aria-labelledby="intake-question"
-                disabled={busy}
-                type="number"
-                min={0}
-                step="any"
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              />
-            </div>
-          )}
-          {error && <p className="error-message" role="alert">{error}</p>}
-          <button className="primary-button" disabled={busy} onClick={() => void advanceQuestion()}>
-            {busy ? text.working : text.continue}
-          </button>
+          ))}
         </div>
-      )}
-
-      {nextQuestion?.done && (issue === "unpaid_overtime" || issue === "unpaid_epf_etf") && (
-        <label className="field optional-claim-field">
-          <span>{text.claimedAmount}</span>
-          <input
-            type="number"
-            min={0}
-            step="any"
-            value={answers.claimed_amount ?? ""}
-            onChange={(event) => setAnswer("claimed_amount", event.target.value)}
-          />
-        </label>
-      )}
-
-      {nextQuestion?.done && Object.keys(answers).some((fact) => fact !== "claimed_amount") && (
-        <div className="question-card">
-          <div className="eyebrow">{text.reviewAnswers}</div>
-          <p className="muted">{text.reviewAnswersHint}</p>
-          {Object.entries(answers)
-            .filter(([fact]) => fact !== "claimed_amount")
-            .map(([fact, value]) => (
-              <label className="field" key={fact}>
-                <span>{factLabel(fact, text)}</span>
-                {fact === "sector" ? (
-                  <select
-                    disabled={busy}
-                    value={value}
-                    onChange={(event) => setAnswer(fact, event.target.value)}
-                  >
-                    <option value="shop">{text.shop}</option>
-                    <option value="office">{text.office}</option>
-                    <option value="other">{text.otherSector}</option>
-                  </select>
-                ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(fact) ? (
-                  <select
-                    disabled={busy}
-                    value={value}
-                    onChange={(event) => setAnswer(fact, event.target.value)}
-                  >
-                    <option value="true">{text.yes}</option>
-                    <option value="false">{text.no}</option>
-                  </select>
-                ) : fact === "issue_summary" ? (
-                  <>
-                    <textarea
-                      disabled={busy}
-                      rows={4}
-                      maxLength={500}
-                      value={value}
-                      onChange={(event) => setAnswer(fact, event.target.value)}
-                    />
-                    <small>{text.issueSummaryHint}</small>
-                  </>
-                ) : (
-                  <input
-                    disabled={busy}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={value}
-                    onChange={(event) => setAnswer(fact, event.target.value)}
-                  />
-                )}
-              </label>
-            ))}
-        </div>
-      )}
+      </div>
 
       <div className="upload-panel">
-        <label className="field">
-          <span>{text.payslip}</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            disabled={busy}
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null);
-              setExtraction(null);
-            }}
-          />
-        </label>
-        {file && !extraction && (
-          <button className="secondary-button" disabled={busy} onClick={readPayslip}>{text.extract}</button>
+        <div className="eyebrow">{text.payslipSection}</div>
+        {payslipSaved && <p className="success-message" role="status">{text.payslipSaved}</p>}
+        {!manualEntryOpen && (
+          <>
+            <label className="field">
+              <span>{text.payslip}</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                disabled={busy}
+                onChange={(event) => {
+                  const chosen = event.target.files?.[0] ?? null;
+                  setFile(chosen);
+                  setExtraction(null);
+                  setExtractedValues({});
+                  setPayslipSaved(false);
+                  setError("");
+                  if (chosen) void readPayslip(chosen);
+                }}
+              />
+              <small className="field-hint">{text.payslipAutoHint}</small>
+            </label>
+            {file && !extraction && busy && (
+              <p className="success-message loading-note" role="status">{text.readingPayslip}</p>
+            )}
+            <div className="upload-actions">
+              {file && (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() => {
+                    clearSelectedPhoto();
+                    setError("");
+                  }}
+                >
+                  {text.removePhoto}
+                </button>
+              )}
+              {file && !extraction && !busy && (
+                <button className="secondary-button" onClick={() => void readPayslip()}>
+                  {text.extract}
+                </button>
+              )}
+              {!extraction && (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() => {
+                    clearSelectedPhoto();
+                    setManualEntryOpen(true);
+                    setError("");
+                  }}
+                >
+                  {text.manualPayslipEntry}
+                </button>
+              )}
+            </div>
+          </>
         )}
         {extraction && (
           <div className="extraction-fields">
@@ -467,14 +615,67 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
             <button className="secondary-button" disabled={busy} onClick={confirmFields}>{text.confirmFields}</button>
           </div>
         )}
+        {manualEntryOpen && (
+          <div className="manual-payslip-fields">
+            <p className="field-hint">{text.manualPayslipHint}</p>
+            {manualPayslipFields.map((field) => (
+              <label className="field compact-field" key={field}>
+                <span>{payslipFieldLabel(field, text)}</span>
+                <input
+                  disabled={busy}
+                  type={field === "pay_period" ? "text" : "number"}
+                  min={field === "pay_period" ? undefined : 0}
+                  step="any"
+                  value={manualValues[field]}
+                  onChange={(event) =>
+                    setManualValues((current) => ({ ...current, [field]: event.target.value }))
+                  }
+                />
+              </label>
+            ))}
+            <div className="upload-actions">
+              <button className="secondary-button" disabled={busy} onClick={() => void saveManualPayslip()}>
+                {busy ? text.working : text.savePayslipDetails}
+              </button>
+              <button className="secondary-button" disabled={busy} onClick={() => setManualEntryOpen(false)}>
+                {text.cancel}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="review-section" aria-label={text.reviewAnswers}>
+        <div className="eyebrow">{text.reviewAnswers}</div>
+        <p className="muted">{text.reviewAnswersHint}</p>
+        <dl className="case-facts">
+          {fields.map((field) => {
+            const value = answers[field.fact] ?? "";
+            return (
+              <div key={field.fact}>
+                <dt>{factLabel(field.fact, text)}</dt>
+                <dd>{value === "" ? <span className="muted">—</span> : value}</dd>
+              </div>
+            );
+          })}
+        </dl>
+        <label className="field optional-claim-field">
+          <span>{text.claimedAmount}</span>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={answers.claimed_amount ?? ""}
+            onChange={(event) => setAnswer("claimed_amount", event.target.value)}
+          />
+        </label>
+        {!allAnswered && <p className="muted">{text.reviewIncomplete}</p>}
       </div>
 
       {error && <p className="error-message" role="alert">{error}</p>}
-      {nextQuestion?.done && (
-        <button className="primary-button" disabled={busy} onClick={submit}>
-          {busy ? text.working : text.submitCase}
-        </button>
-      )}
+      <button className="primary-button" disabled={busy || !allAnswered} onClick={submit}>
+        {busy ? text.working : text.submitCase}
+      </button>
     </section>
   );
 }

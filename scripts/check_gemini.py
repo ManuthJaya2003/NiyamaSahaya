@@ -27,7 +27,11 @@ def main() -> int:
         return 1
 
     print(f"Key accepted. {len(available)} models visible.")
-    for label, name in (("MODEL_TEXT", s.model_text), ("MODEL_LIVE", s.model_live)):
+    for label, name in (
+        ("MODEL_TEXT", s.model_text),
+        ("MODEL_LIVE", s.model_live),
+        ("MODEL_FAST", s.model_fast),
+    ):
         print(f"{label} = {name}: {'found' if name in available else 'NOT FOUND'}")
     return 0
 
