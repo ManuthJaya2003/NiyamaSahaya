@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import {
   confirmPayslipFields,
@@ -37,6 +37,19 @@ const issueChoices: Array<{ id: IssueType; label: IssueLabel }> = [
   { id: "unknown", label: "unknown" },
 ];
 
+const manualPayslipFields = [
+  "basic",
+  "total_earnings",
+  "ot_paid",
+  "epf_employee",
+  "epf_employer",
+  "etf_employer",
+  "net_pay",
+  "pay_period",
+] as const;
+
+type ManualPayslipField = (typeof manualPayslipFields)[number];
+
 function asString(value: string | number | null): string {
   return value == null ? "" : String(value);
 }
@@ -52,9 +65,29 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
   const [file, setFile] = useState<File | null>(null);
   const [extraction, setExtraction] = useState<DocumentExtraction | null>(null);
   const [extractedValues, setExtractedValues] = useState<Record<string, string>>({});
+  const [manualEntryOpen, setManualEntryOpen] = useState(false);
+  const [manualValues, setManualValues] = useState<Record<ManualPayslipField, string>>({
+    basic: "",
+    total_earnings: "",
+    ot_paid: "",
+    epf_employee: "",
+    epf_employer: "",
+    etf_employer: "",
+    net_pay: "",
+    pay_period: "",
+  });
+  const [payslipSaved, setPayslipSaved] = useState(false);
   const [result, setResult] = useState<CaseRecord | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  function clearSelectedPhoto() {
+    setFile(null);
+    setExtraction(null);
+    setExtractedValues({});
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   function setAnswer(fact: string, value: string) {
     setAnswers((current) => ({ ...current, [fact]: value }));
@@ -94,6 +127,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
       const data = await extractPayslip(sessionId, file);
       setExtraction(data);
       setExtractedValues(Object.fromEntries(data.fields.map((field) => [field.name, asString(field.value)])));
+      setPayslipSaved(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not read the payslip.");
     } finally {
@@ -110,7 +144,52 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         extraction.fields.map((field) => [field.name, extractedValues[field.name] || null]),
       );
       await confirmPayslipFields(sessionId, values);
-      setExtraction(null);
+      clearSelectedPhoto();
+      setPayslipSaved(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save payslip fields.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveManualPayslip() {
+    if (!sessionId) return;
+    const values: Record<string, string | number | null> = {};
+    for (const field of manualPayslipFields) {
+      const value = manualValues[field].trim();
+      if (!value) continue;
+      if (field === "pay_period") {
+        values[field] = value;
+        continue;
+      }
+      const amount = Number(value);
+      if (!Number.isFinite(amount) || amount < 0) {
+        setError(text.invalidPayslipValue);
+        return;
+      }
+      values[field] = amount;
+    }
+    if (Object.keys(values).length === 0) {
+      setError(text.manualPayslipRequired);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await confirmPayslipFields(sessionId, values);
+      setManualEntryOpen(false);
+      setManualValues({
+        basic: "",
+        total_earnings: "",
+        ot_paid: "",
+        epf_employee: "",
+        epf_employer: "",
+        etf_employer: "",
+        net_pay: "",
+        pay_period: "",
+      });
+      setPayslipSaved(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save payslip fields.");
     } finally {
@@ -168,9 +247,19 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     setAnswers({});
     setNextQuestion(null);
     setAnswerValue("");
-    setFile(null);
-    setExtraction(null);
-    setExtractedValues({});
+    clearSelectedPhoto();
+    setManualEntryOpen(false);
+    setManualValues({
+      basic: "",
+      total_earnings: "",
+      ot_paid: "",
+      epf_employee: "",
+      epf_employer: "",
+      etf_employer: "",
+      net_pay: "",
+      pay_period: "",
+    });
+    setPayslipSaved(false);
     setResult(null);
     setError("");
     onFlowActive(false);
@@ -183,6 +272,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         <h1>{text.welcomeTitle}</h1>
         <p className="lead">{text.welcomeBody}</p>
         <div className="notice">{text.privacy}</div>
+        <div className="notice">{text.introNotice}</div>
         <label className="field issue-choice">
           <span>{text.chooseIssue}</span>
           <select disabled={busy} value={issue} onChange={(event) => setIssue(event.target.value as IssueType)}>
@@ -213,7 +303,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         <h1>{outcomeText}</h1>
         <p className="case-reference">{text.caseId}: {result.case_id}</p>
         {result.verdict.rule_ids.length === 0 && <div className="notice">{text.ruleNotice}</div>}
-        <p className="explanation">{result.explanation}</p>
+        {result.explanation && <p className="explanation">{result.explanation}</p>}
         {Object.keys(result.facts).length > 0 && (
           <div className="notice">
             <strong>{text.caseSummary}</strong>
@@ -286,7 +376,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
       <div className="eyebrow">GRAMASAHAYA · {text.newCaseStep}</div>
       <h1>{text[issueChoices.find((choice) => choice.id === issue)?.label ?? "unknown"]}</h1>
 
-      <Suspense fallback={<p className="muted">{text.voiceConnecting}</p>}>
+      <Suspense fallback={<p className="muted">{text.voiceLoading}</p>}>
         <LiveVoice
           sessionId={sessionId}
           language={language}
@@ -429,21 +519,59 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
       )}
 
       <div className="upload-panel">
-        <label className="field">
-          <span>{text.payslip}</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            disabled={busy}
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null);
-              setExtraction(null);
-            }}
-          />
-        </label>
-        {file && !extraction && (
-          <button className="secondary-button" disabled={busy} onClick={readPayslip}>{text.extract}</button>
+        {payslipSaved && <p className="success-message" role="status">{text.payslipSaved}</p>}
+        {!manualEntryOpen && (
+          <>
+            <label className="field">
+              <span>{text.payslip}</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                disabled={busy}
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  setExtraction(null);
+                  setExtractedValues({});
+                  setPayslipSaved(false);
+                  setError("");
+                }}
+              />
+            </label>
+            <div className="upload-actions">
+              {file && !extraction && (
+                <>
+                  <button className="secondary-button" disabled={busy} onClick={readPayslip}>
+                    {text.extract}
+                  </button>
+                  <button
+                    className="secondary-button"
+                    disabled={busy}
+                    onClick={() => {
+                      clearSelectedPhoto();
+                      setError("");
+                    }}
+                  >
+                    {text.removePhoto}
+                  </button>
+                </>
+              )}
+              {!extraction && (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() => {
+                    clearSelectedPhoto();
+                    setManualEntryOpen(true);
+                    setError("");
+                  }}
+                >
+                  {text.manualPayslipEntry}
+                </button>
+              )}
+            </div>
+          </>
         )}
         {extraction && (
           <div className="extraction-fields">
@@ -465,6 +593,34 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
               </label>
             ))}
             <button className="secondary-button" disabled={busy} onClick={confirmFields}>{text.confirmFields}</button>
+          </div>
+        )}
+        {manualEntryOpen && (
+          <div className="manual-payslip-fields">
+            <p className="field-hint">{text.manualPayslipHint}</p>
+            {manualPayslipFields.map((field) => (
+              <label className="field compact-field" key={field}>
+                <span>{payslipFieldLabel(field, text)}</span>
+                <input
+                  disabled={busy}
+                  type={field === "pay_period" ? "text" : "number"}
+                  min={field === "pay_period" ? undefined : 0}
+                  step="any"
+                  value={manualValues[field]}
+                  onChange={(event) =>
+                    setManualValues((current) => ({ ...current, [field]: event.target.value }))
+                  }
+                />
+              </label>
+            ))}
+            <div className="upload-actions">
+              <button className="secondary-button" disabled={busy} onClick={() => void saveManualPayslip()}>
+                {busy ? text.working : text.savePayslipDetails}
+              </button>
+              <button className="secondary-button" disabled={busy} onClick={() => setManualEntryOpen(false)}>
+                {text.cancel}
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -229,10 +229,12 @@ export default function OfficerApp({ text }: Props) {
           </div>
         </details>
       </div>
-      <div className="officer-grid">
+      <div className={selected ? "officer-grid" : "officer-grid queue-only"}>
         <div className="case-list no-print">
           <div className="case-list-heading">
-            <strong>{filteredCases.length} {text.casesShown}</strong>
+            <strong>
+              {filteredCases.length} {filteredCases.length === 1 ? text.caseShown : text.casesShown}
+            </strong>
             <small className="muted">{text.priorityOrder}</small>
           </div>
           {cases.length === 0 && <p className="muted">{text.noCases}</p>}
@@ -376,11 +378,7 @@ export default function OfficerApp({ text }: Props) {
               <button className="secondary-button" disabled={busy} onClick={() => void act("override")}>{text.override}</button>
             </div>
           </article>
-        ) : (
-          <div className="case-detail empty-detail">
-            <p className="muted">{cases.length === 0 ? text.noCases : text.noMatchingCases}</p>
-          </div>
-        )}
+        ) : null}
       </div>
     </section>
   );
