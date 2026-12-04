@@ -322,3 +322,21 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
   .access-cards { grid-template-columns: 1fr; }
   .landing-hero h1 { font-size: clamp(24px, 6vw, 30px); }
 }
+
+/* ---- Single-window intake + review ---- */
+.question-card .form-grid { margin-top: 16px; }
+.review-section {
+  margin: 22px 0; padding: clamp(18px, 4vw, 28px);
+  background: linear-gradient(180deg, #fbfdfc 0%, #ffffff 100%);
+  border: 1px solid #d9e8e4; border-radius: 16px;
+}
+.review-section .case-facts { margin: 16px 0; }
+.review-section dd { display: flex; align-items: center; }
+.optional-claim-field { margin: 6px 0 0; }
+.loading-note { display: inline-flex; align-items: center; gap: 9px; }
+.loading-note::before {
+  width: 14px; height: 14px; flex: 0 0 auto; border-radius: 50%;
+  border: 2.5px solid #bfe0d8; border-top-color: #087e70;
+  content: ""; animation: ns-spin .8s linear infinite;
+}
+@keyframes ns-spin { to { transform: rotate(360deg); } }

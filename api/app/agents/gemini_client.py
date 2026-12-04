@@ -14,10 +14,12 @@ Generate = Callable[[str, bytes, str], str]
 GenerateText = Callable[[str], str]
 
 
-def _make_caller(json_output: bool, *, retry_transient: bool = True):
+def _make_caller(json_output: bool, *, retry_transient: bool = True, vision: bool = False):
     """Return call(contents) with retry on busy errors, then the fallback model.
 
-    temperature, top_p and top_k stay unset on purpose.
+    temperature, top_p and top_k stay unset on purpose. Vision (payslip
+    extraction) runs on the fast MODEL_VISION model; the big text model is
+    far slower on images.
     """
     from google import genai
     from google.genai import errors, types
@@ -43,9 +45,13 @@ def _make_caller(json_output: bool, *, retry_transient: bool = True):
     def call(contents: list) -> str:
         last_error: Exception | None = None
         models = (
-            (settings.model_text, settings.model_text, settings.model_text_fallback)
+            (
+                (settings.model_vision, settings.model_vision, settings.model_text_fallback)
+                if vision
+                else (settings.model_text, settings.model_text, settings.model_text_fallback)
+            )
             if retry_transient
-            else (settings.model_text,)
+            else ((settings.model_vision,) if vision else (settings.model_text,))
         )
         for model in models:
             try:
@@ -65,7 +71,7 @@ def _make_caller(json_output: bool, *, retry_transient: bool = True):
 
 def gemini_generate() -> Generate:
     """Document or image plus prompt in, JSON text out."""
-    call, types = _make_caller(json_output=True)
+    call, types = _make_caller(json_output=True, vision=True)
 
     def generate(prompt: str, document: bytes, mime_type: str) -> str:
         return call([types.Part.from_bytes(data=document, mime_type=mime_type), prompt])

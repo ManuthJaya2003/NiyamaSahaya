@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   confirmPayslipFields,
@@ -37,6 +37,34 @@ const issueChoices: Array<{ id: IssueType; label: IssueLabel }> = [
   { id: "unknown", label: "unknown" },
 ];
 
+type FieldKind = "yesno" | "number" | "sector" | "summary";
+
+interface IntakeField {
+  fact: string;
+  kind: FieldKind;
+  labelKey: "epfPaid" | "etfPaid" | "monthsUnpaid" | "weeklyHours" | "overtimeHours" | "sector" | "issueSummary";
+}
+
+/** All intake questions for an issue, shown in a single window. */
+const intakeFields: Record<IssueType, IntakeField[]> = {
+  unpaid_epf_etf: [
+    { fact: "epf_paid_by_employer", kind: "yesno", labelKey: "epfPaid" },
+    { fact: "etf_paid_by_employer", kind: "yesno", labelKey: "etfPaid" },
+    { fact: "months_unpaid", kind: "number", labelKey: "monthsUnpaid" },
+  ],
+  unpaid_overtime: [
+    { fact: "sector", kind: "sector", labelKey: "sector" },
+    { fact: "weekly_hours", kind: "number", labelKey: "weeklyHours" },
+    { fact: "overtime_hours_month", kind: "number", labelKey: "overtimeHours" },
+  ],
+  wrongful_termination: [
+    { fact: "issue_summary", kind: "summary", labelKey: "issueSummary" },
+  ],
+  unknown: [
+    { fact: "issue_summary", kind: "summary", labelKey: "issueSummary" },
+  ],
+};
+
 const manualPayslipFields = [
   "basic",
   "total_earnings",
@@ -50,8 +78,25 @@ const manualPayslipFields = [
 
 type ManualPayslipField = (typeof manualPayslipFields)[number];
 
+const emptyManualValues: Record<ManualPayslipField, string> = {
+  basic: "",
+  total_earnings: "",
+  ot_paid: "",
+  epf_employee: "",
+  epf_employer: "",
+  etf_employer: "",
+  net_pay: "",
+  pay_period: "",
+};
+
 function asString(value: string | number | null): string {
   return value == null ? "" : String(value);
+}
+
+function answerKindValue(kind: FieldKind, value: string): boolean | number | string {
+  if (kind === "yesno") return value === "yes";
+  if (kind === "number") return value === "" ? "" : Number(value);
+  return value;
 }
 
 export default function WorkerApp({ language, text, active, onFlowActive }: Props) {
@@ -60,27 +105,24 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
   const [sessionId, setSessionId] = useState("");
   const [issue, setIssue] = useState<IssueType>("unpaid_epf_etf");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [sessionFacts, setSessionFacts] = useState<Record<string, unknown>>({});
   const [nextQuestion, setNextQuestion] = useState<NextQuestion | null>(null);
-  const [answerValue, setAnswerValue] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [extraction, setExtraction] = useState<DocumentExtraction | null>(null);
   const [extractedValues, setExtractedValues] = useState<Record<string, string>>({});
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
-  const [manualValues, setManualValues] = useState<Record<ManualPayslipField, string>>({
-    basic: "",
-    total_earnings: "",
-    ot_paid: "",
-    epf_employee: "",
-    epf_employer: "",
-    etf_employer: "",
-    net_pay: "",
-    pay_period: "",
-  });
+  const [manualValues, setManualValues] = useState<Record<ManualPayslipField, string>>(emptyManualValues);
   const [payslipSaved, setPayslipSaved] = useState(false);
   const [result, setResult] = useState<CaseRecord | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const fields = intakeFields[issue];
+  const allAnswered = useMemo(
+    () => fields.every((field) => (answers[field.fact] ?? "").trim() !== ""),
+    [fields, answers],
+  );
 
   function clearSelectedPhoto() {
     setFile(null);
@@ -93,15 +135,17 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     setAnswers((current) => ({ ...current, [fact]: value }));
   }
 
+  /** Voice answers come back already submitted to the session. */
   function acceptVoiceAnswer(fact: string, value: string, question: NextQuestion) {
     setAnswer(fact, value);
+    setSessionFacts((current) => ({ ...current, [fact]: value }));
     setNextQuestion(question);
-    setAnswerValue("");
   }
 
-  useEffect(() => {
-    setAnswerValue(nextQuestion?.fact ? answers[nextQuestion.fact] ?? "" : "");
-  }, [nextQuestion?.fact]);
+  const voiceQuestionText = useMemo(() => {
+    const pending = fields.find((field) => (answers[field.fact] ?? "").trim() === "");
+    return pending ? text[pending.labelKey] : null;
+  }, [fields, answers, text]);
 
   async function begin() {
     setBusy(true);
@@ -179,16 +223,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     try {
       await confirmPayslipFields(sessionId, values);
       setManualEntryOpen(false);
-      setManualValues({
-        basic: "",
-        total_earnings: "",
-        ot_paid: "",
-        epf_employee: "",
-        epf_employer: "",
-        etf_employer: "",
-        net_pay: "",
-        pay_period: "",
-      });
+      setManualValues(emptyManualValues);
       setPayslipSaved(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save payslip fields.");
@@ -197,39 +232,51 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     }
   }
 
-  async function advanceQuestion() {
-    if (!sessionId || !nextQuestion?.fact) return;
-    if (!answerValue.trim()) {
+  async function submit() {
+    if (!sessionId || busy) return;
+    if (!allAnswered) {
       setError(text.answerRequired);
       return;
     }
     setBusy(true);
     setError("");
     try {
-      const response = await submitAnswer(sessionId, nextQuestion.fact, answerValue);
-      setAnswer(nextQuestion.fact, String(response.facts[nextQuestion.fact]));
-      setNextQuestion(response.next_question);
-      setAnswerValue("");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not save your answer.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submit() {
-    if (!sessionId || !nextQuestion?.done) return;
-    setBusy(true);
-    setError("");
-    try {
-      for (const [fact, value] of Object.entries(answers)) {
-        if (fact !== "claimed_amount") {
-          await submitAnswer(sessionId, fact, value);
+      // 1. Push corrections for answers already saved to the session.
+      for (const field of fields) {
+        const value = answers[field.fact];
+        const saved = sessionFacts[field.fact];
+        if (saved !== undefined && String(saved) !== value) {
+          const response = await submitAnswer(sessionId, field.fact, answerKindValue(field.kind, value));
+          setSessionFacts(response.facts);
+          setNextQuestion(response.next_question);
         }
       }
-      if ("claimed_amount" in answers) {
-        await submitAnswer(sessionId, "claimed_amount", answers.claimed_amount.trim() || null);
+      // 2. Answer any questions the engine still requires.
+      let guard = 0;
+      while (nextQuestion && !nextQuestion.done && guard < 20) {
+        guard += 1;
+        const fact = nextQuestion.fact;
+        if (!fact) break;
+        const value = answers[fact];
+        if (value === undefined || value.trim() === "") {
+          setError(text.answerRequired);
+          return;
+        }
+        const kind = fields.find((field) => field.fact === fact)?.kind ?? "summary";
+        const response = await submitAnswer(sessionId, fact, answerKindValue(kind as FieldKind, value));
+        setSessionFacts(response.facts);
+        setNextQuestion(response.next_question);
       }
+      // 3. Optional claimed amount.
+      if ("claimed_amount" in answers) {
+        const response = await submitAnswer(
+          sessionId,
+          "claimed_amount",
+          answers.claimed_amount.trim() || null,
+        );
+        setSessionFacts(response.facts);
+      }
+      // 4. Prepare the case.
       const submitted = await submitSession(sessionId, issue);
       setResult(submitted.case);
       setScreen("result");
@@ -245,20 +292,11 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     setConsent(false);
     setSessionId("");
     setAnswers({});
+    setSessionFacts({});
     setNextQuestion(null);
-    setAnswerValue("");
     clearSelectedPhoto();
     setManualEntryOpen(false);
-    setManualValues({
-      basic: "",
-      total_earnings: "",
-      ot_paid: "",
-      epf_employee: "",
-      epf_employer: "",
-      etf_employer: "",
-      net_pay: "",
-      pay_period: "",
-    });
+    setManualValues(emptyManualValues);
     setPayslipSaved(false);
     setResult(null);
     setError("");
@@ -382,143 +420,64 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
           language={language}
           text={text}
           enabled={active}
-          questionText={nextQuestion?.question ? nextQuestion.question[language] : null}
+          questionText={voiceQuestionText}
           onAnswer={acceptVoiceAnswer}
         />
       </Suspense>
 
-      {nextQuestion && !nextQuestion.done && nextQuestion.question && nextQuestion.fact && (
-        <div className="question-card">
-          <div className="eyebrow">{text.questionProgress}</div>
-          <h2 id="intake-question">{nextQuestion.question[language]}</h2>
-          {nextQuestion.fact === "sector" ? (
-            <label className="field">
-              <span>{text.sector}</span>
-              <select
-                aria-labelledby="intake-question"
-                disabled={busy}
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              >
-                <option value="">—</option>
-                <option value="shop">{text.shop}</option>
-                <option value="office">{text.office}</option>
-                <option value="other">{text.otherSector}</option>
-              </select>
+      <div className="question-card">
+        <div className="eyebrow">{text.allQuestions}</div>
+        <p className="muted">{text.allQuestionsHint}</p>
+        <div className="form-grid">
+          {fields.map((field) => (
+            <label className="field" key={field.fact}>
+              <span>{text[field.labelKey]}</span>
+              {field.kind === "sector" ? (
+                <select
+                  disabled={busy}
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                >
+                  <option value="">—</option>
+                  <option value="shop">{text.shop}</option>
+                  <option value="office">{text.office}</option>
+                  <option value="other">{text.otherSector}</option>
+                </select>
+              ) : field.kind === "yesno" ? (
+                <select
+                  disabled={busy}
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                >
+                  <option value="">—</option>
+                  <option value="yes">{text.yes}</option>
+                  <option value="no">{text.no}</option>
+                </select>
+              ) : field.kind === "summary" ? (
+                <textarea
+                  disabled={busy}
+                  rows={4}
+                  maxLength={500}
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                />
+              ) : (
+                <input
+                  disabled={busy}
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={answers[field.fact] ?? ""}
+                  onChange={(event) => setAnswer(field.fact, event.target.value)}
+                />
+              )}
             </label>
-          ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(nextQuestion.fact) ? (
-            <div className="field">
-              <select
-                aria-labelledby="intake-question"
-                disabled={busy}
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              >
-                <option value="">—</option>
-                <option value="yes">{text.yes}</option>
-                <option value="no">{text.no}</option>
-              </select>
-            </div>
-          ) : nextQuestion.fact === "issue_summary" ? (
-            <div className="field">
-              <textarea
-                aria-labelledby="intake-question"
-                disabled={busy}
-                rows={4}
-                maxLength={500}
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              />
-              <small>{text.issueSummaryHint}</small>
-            </div>
-          ) : (
-            <div className="field">
-              <input
-                aria-labelledby="intake-question"
-                disabled={busy}
-                type="number"
-                min={0}
-                step="any"
-                value={answerValue}
-                onChange={(event) => setAnswerValue(event.target.value)}
-              />
-            </div>
-          )}
-          {error && <p className="error-message" role="alert">{error}</p>}
-          <button className="primary-button" disabled={busy} onClick={() => void advanceQuestion()}>
-            {busy ? text.working : text.continue}
-          </button>
+          ))}
         </div>
-      )}
-
-      {nextQuestion?.done && (issue === "unpaid_overtime" || issue === "unpaid_epf_etf") && (
-        <label className="field optional-claim-field">
-          <span>{text.claimedAmount}</span>
-          <input
-            type="number"
-            min={0}
-            step="any"
-            value={answers.claimed_amount ?? ""}
-            onChange={(event) => setAnswer("claimed_amount", event.target.value)}
-          />
-        </label>
-      )}
-
-      {nextQuestion?.done && Object.keys(answers).some((fact) => fact !== "claimed_amount") && (
-        <div className="question-card">
-          <div className="eyebrow">{text.reviewAnswers}</div>
-          <p className="muted">{text.reviewAnswersHint}</p>
-          {Object.entries(answers)
-            .filter(([fact]) => fact !== "claimed_amount")
-            .map(([fact, value]) => (
-              <label className="field" key={fact}>
-                <span>{factLabel(fact, text)}</span>
-                {fact === "sector" ? (
-                  <select
-                    disabled={busy}
-                    value={value}
-                    onChange={(event) => setAnswer(fact, event.target.value)}
-                  >
-                    <option value="shop">{text.shop}</option>
-                    <option value="office">{text.office}</option>
-                    <option value="other">{text.otherSector}</option>
-                  </select>
-                ) : ["epf_paid_by_employer", "etf_paid_by_employer"].includes(fact) ? (
-                  <select
-                    disabled={busy}
-                    value={value}
-                    onChange={(event) => setAnswer(fact, event.target.value)}
-                  >
-                    <option value="true">{text.yes}</option>
-                    <option value="false">{text.no}</option>
-                  </select>
-                ) : fact === "issue_summary" ? (
-                  <>
-                    <textarea
-                      disabled={busy}
-                      rows={4}
-                      maxLength={500}
-                      value={value}
-                      onChange={(event) => setAnswer(fact, event.target.value)}
-                    />
-                    <small>{text.issueSummaryHint}</small>
-                  </>
-                ) : (
-                  <input
-                    disabled={busy}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={value}
-                    onChange={(event) => setAnswer(fact, event.target.value)}
-                  />
-                )}
-              </label>
-            ))}
-        </div>
-      )}
+      </div>
 
       <div className="upload-panel">
+        <div className="eyebrow">{text.payslipSection}</div>
         {payslipSaved && <p className="success-message" role="status">{text.payslipSaved}</p>}
         {!manualEntryOpen && (
           <>
@@ -543,7 +502,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
               <small className="field-hint">{text.payslipAutoHint}</small>
             </label>
             {file && !extraction && busy && (
-              <p className="success-message" role="status">{text.readingPayslip}</p>
+              <p className="success-message loading-note" role="status">{text.readingPayslip}</p>
             )}
             <div className="upload-actions">
               {file && (
@@ -631,12 +590,37 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         )}
       </div>
 
+      <div className="review-section" aria-label={text.reviewAnswers}>
+        <div className="eyebrow">{text.reviewAnswers}</div>
+        <p className="muted">{text.reviewAnswersHint}</p>
+        <dl className="case-facts">
+          {fields.map((field) => {
+            const value = answers[field.fact] ?? "";
+            return (
+              <div key={field.fact}>
+                <dt>{factLabel(field.fact, text)}</dt>
+                <dd>{value === "" ? <span className="muted">—</span> : value}</dd>
+              </div>
+            );
+          })}
+        </dl>
+        <label className="field optional-claim-field">
+          <span>{text.claimedAmount}</span>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={answers.claimed_amount ?? ""}
+            onChange={(event) => setAnswer("claimed_amount", event.target.value)}
+          />
+        </label>
+        {!allAnswered && <p className="muted">{text.reviewIncomplete}</p>}
+      </div>
+
       {error && <p className="error-message" role="alert">{error}</p>}
-      {nextQuestion?.done && (
-        <button className="primary-button" disabled={busy} onClick={submit}>
-          {busy ? text.working : text.submitCase}
-        </button>
-      )}
+      <button className="primary-button" disabled={busy || !allAnswered} onClick={submit}>
+        {busy ? text.working : text.submitCase}
+      </button>
     </section>
   );
 }
