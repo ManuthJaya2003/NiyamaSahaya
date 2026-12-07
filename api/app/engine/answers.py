@@ -8,6 +8,7 @@ import math
 import re
 from typing import Any
 
+from app.privacy.masking import contains_sensitive, mask_text
 from app.schemas.rule import Question, Rule
 from app.schemas.session import NextQuestion
 
@@ -55,7 +56,8 @@ def coerce(fact: str, value: Any) -> Any:
         text = value.strip()
         if not text or len(text) > 500:
             raise AnswerError(f"{fact} must be between 1 and 500 characters")
-        return text
+        # Never store a NIC or phone number a worker typed into free text.
+        return mask_text(text)
 
     if kind == "number":
         if isinstance(value, bool):
@@ -72,7 +74,12 @@ def coerce(fact: str, value: Any) -> Any:
         return number
 
     text = str(value).strip().lower()
-    if not text or len(text) > MAX_TEXT or not re.fullmatch(r"[a-z0-9_ \-]+", text):
+    if (
+        not text
+        or len(text) > MAX_TEXT
+        or not re.fullmatch(r"[a-z0-9_ \-]+", text)
+        or contains_sensitive(text)
+    ):
         raise AnswerError(f"{fact} has an invalid value")
     return text.replace(" ", "_")
 

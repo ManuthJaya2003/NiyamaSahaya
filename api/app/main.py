@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.privacy import install_log_masking
 from app.routes import router
+
+install_log_masking()
 
 app = FastAPI(title="NiyamaSahaya API")
 
