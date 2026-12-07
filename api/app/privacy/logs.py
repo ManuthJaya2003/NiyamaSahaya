@@ -1,35 +1,25 @@
-"""Mask NIC and phone numbers in every log record, including exception text."""
+"""Mask NIC and phone numbers in every formatted log line, including exception text.
+
+Masking happens on the final string, after formatting. The log record itself is not
+changed, because other formatters (for example uvicorn's access log) read its fields.
+"""
 
 import logging
 
-from app.privacy.masking import mask_text, mask_value
+from app.privacy.masking import mask_text
 
 _installed = False
 
 
 def install_log_masking() -> None:
-    """Wrap the record factory so no handler ever sees a raw value. Safe to call twice."""
+    """Patch Formatter.format so every handler emits masked text. Safe to call twice."""
     global _installed
     if _installed:
         return
-    previous = logging.getLogRecordFactory()
+    original_format = logging.Formatter.format
 
-    def factory(*args, **kwargs) -> logging.LogRecord:
-        record = previous(*args, **kwargs)
-        try:
-            record.msg = mask_text(record.getMessage())
-            record.args = ()
-        except Exception:  # noqa: BLE001 - a bad format string must not break logging
-            record.msg = mask_text(f"{record.msg!s} {mask_value(record.args)!r}")
-            record.args = ()
-        return record
+    def format_masked(self: logging.Formatter, record: logging.LogRecord) -> str:
+        return mask_text(original_format(self, record))
 
-    logging.setLogRecordFactory(factory)
-
-    original_format_exception = logging.Formatter.formatException
-
-    def format_exception(self, exc_info) -> str:
-        return mask_text(original_format_exception(self, exc_info))
-
-    logging.Formatter.formatException = format_exception  # type: ignore[method-assign]
+    logging.Formatter.format = format_masked  # type: ignore[method-assign]
     _installed = True

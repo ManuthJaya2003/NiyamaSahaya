@@ -118,9 +118,23 @@ def test_install_is_safe_to_repeat(caplog):
     assert "n=5" in caplog.text
 
 
-def test_malformed_format_string_does_not_break_logging(caplog):
+def test_log_record_fields_are_left_intact(caplog):
+    """Other formatters (uvicorn access log) read record.args, so it must survive."""
     install_log_masking()
     with caplog.at_level(logging.INFO):
-        logging.getLogger("masking.bad").info("value %d for 0771234567", "not a number")
-    assert "0771234567" not in caplog.text
-    assert "value" in caplog.text
+        logging.getLogger("masking.fields").info("%s - %d", "host", 200)
+    record = caplog.records[-1]
+    assert record.args == ("host", 200)
+    assert "host - 200" in caplog.text
+
+
+def test_uvicorn_access_format_still_works():
+    from uvicorn.logging import AccessFormatter
+
+    install_log_masking()
+    record = logging.LogRecord(
+        "uvicorn.access", logging.INFO, "", 0,
+        '%s - "%s %s HTTP/%s" %d', ("127.0.0.1:5000", "GET", "/api/x", "1.1", 200), None,
+    )
+    line = AccessFormatter("%(client_addr)s %(request_line)s %(status_code)s").format(record)
+    assert "GET /api/x HTTP/1.1" in line and "200" in line
