@@ -78,7 +78,7 @@ def test_overtime_supported_in_shop():
     facts = {"sector": "shop", "weekly_hours": 48, "overtime_hours_month": 40}
     case = triage({"overtime"}, facts, rules)
     assert case.verdict.result == "supported"
-    assert case.calculation.computed == 13500.0  # 45000 / 200 * 1.5 * 40
+    assert case.calculation.computed == 11250.0  # 45000 / 240 * 1.5 * 40
     assert "attendance_record" in case.missing_documents
 
 

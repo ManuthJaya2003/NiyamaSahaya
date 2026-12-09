@@ -7,7 +7,7 @@
       "status": "approved",
       "scope": [{"fact": "sector", "op": "in", "value": ["shop", "office"]}],
       "applies_if": [{"fact": "weekly_hours", "op": "gt", "value": 45}],
-      "calculation": {"type": "overtime", "multiplier": 1.5, "hours_divisor": 200},
+      "calculation": {"type": "overtime", "multiplier": 1.5, "hours_divisor": 240},
       "required_documents": ["payslip", "attendance_record"],
       "citation": {"source_id": "DEMO RULE (not the law)", "clause": "DEMO ONLY - unverified", "page": null},
       "question": {
