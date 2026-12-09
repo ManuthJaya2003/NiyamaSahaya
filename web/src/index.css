@@ -151,6 +151,7 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 .compact-field { gap: 4px; }
 .compact-field input { min-height: 38px; }
 .compact-field small { color: #9c5e0a; font-size: 11px; font-weight: 500; }
+.field .field-error { color: #922b28; font-size: 12px; font-weight: 500; }
 .extraction-fields > .secondary-button { grid-column: 1 / -1; }
 .error-message { margin: 14px 0 0; padding: 11px 13px; border-radius: 8px; color: #922b28; background: #fff1ef; font-size: 14px; line-height: 1.5; }
 .case-reference { color: #667880; font-size: 13px; overflow-wrap: anywhere; }

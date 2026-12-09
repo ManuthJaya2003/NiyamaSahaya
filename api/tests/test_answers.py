@@ -27,6 +27,14 @@ def test_ambiguous_or_negative_numbers_rejected():
         coerce("weekly_hours", True)
 
 
+def test_months_unpaid_must_be_a_non_negative_whole_number():
+    assert coerce("months_unpaid", "3") == 3.0
+    with pytest.raises(AnswerError):
+        coerce("months_unpaid", "-89999")
+    with pytest.raises(AnswerError):
+        coerce("months_unpaid", "1.5")
+
+
 def test_bool_words():
     assert coerce("epf_paid_by_employer", "No") is False
     assert coerce("epf_paid_by_employer", "yes") is True

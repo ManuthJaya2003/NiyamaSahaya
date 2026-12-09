@@ -18,6 +18,7 @@ import {
   payslipFieldLabel,
   type Messages,
 } from "../i18n";
+import { isInvalidNumericAnswer, isNumericInputAllowed } from "./answerValidation";
 
 const LiveVoice = lazy(() => import("./LiveVoice"));
 
@@ -134,6 +135,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
   const [payslipSaved, setPayslipSaved] = useState(false);
   const [result, setResult] = useState<CaseRecord | null>(null);
   const [error, setError] = useState("");
+  const [numericInputErrors, setNumericInputErrors] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -142,16 +144,74 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     () => fields.every((field) => (answers[field.fact] ?? "").trim() !== ""),
     [fields, answers],
   );
+  const invalidIntakeField = fields.find(
+    (field) =>
+      field.kind === "number" &&
+      (numericInputErrors[field.fact] ||
+        isInvalidNumericAnswer(
+          answers[field.fact] ?? "",
+          field.fact === "months_unpaid",
+        )),
+  );
+  const invalidClaimedAmount =
+    numericInputErrors.claimed_amount || isInvalidNumericAnswer(answers.claimed_amount ?? "");
+  const hasInvalidAnswer = Boolean(invalidIntakeField || invalidClaimedAmount);
+  const hasInvalidExtractedValue =
+    extraction?.fields.some(
+      (field) =>
+        field.name !== "pay_period" &&
+        (numericInputErrors[`extracted:${field.name}`] ||
+          isInvalidNumericAnswer(extractedValues[field.name] ?? "")),
+    ) ?? false;
+  const hasInvalidManualValue = manualPayslipFields.some(
+    (field) =>
+      field !== "pay_period" &&
+      (numericInputErrors[`manual:${field}`] ||
+        isInvalidNumericAnswer(manualValues[field])),
+  );
 
   function clearSelectedPhoto() {
     setFile(null);
     setExtraction(null);
     setExtractedValues({});
+    setNumericInputErrors((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([field]) => !field.startsWith("extracted:")),
+      ),
+    );
     if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function clearNumericInputErrors(prefix: string) {
+    setNumericInputErrors((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([field]) => !field.startsWith(prefix)),
+      ),
+    );
+  }
+
+  function updateNumericInput(
+    field: string,
+    value: string,
+    update: (value: string) => void,
+  ) {
+    setError("");
+    if (!isNumericInputAllowed(value)) {
+      setNumericInputErrors((current) => ({ ...current, [field]: true }));
+      return;
+    }
+    setNumericInputErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    update(value);
   }
 
   function setAnswer(fact: string, value: string) {
     setAnswers((current) => ({ ...current, [fact]: value }));
+    setError("");
   }
 
   /** Voice answers come back already submitted to the session. */
@@ -244,6 +304,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
       await confirmPayslipFields(sessionId, values);
       setManualEntryOpen(false);
       setManualValues(emptyManualValues);
+      clearNumericInputErrors("manual:");
       setPayslipSaved(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save payslip fields.");
@@ -256,6 +317,16 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     if (!sessionId || busy) return;
     if (!allAnswered) {
       setError(text.answerRequired);
+      return;
+    }
+    if (hasInvalidAnswer) {
+      setError(
+        numericInputErrors[invalidIntakeField?.fact ?? "claimed_amount"]
+          ? text.invalidNumericInput
+          : invalidIntakeField?.fact === "months_unpaid"
+            ? text.invalidMonthsValue
+            : text.invalidNumericValue,
+      );
       return;
     }
     setBusy(true);
@@ -329,6 +400,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     setAnswers({});
     setSessionFacts({});
     setNextQuestion(null);
+    setNumericInputErrors({});
     clearSelectedPhoto();
     setManualEntryOpen(false);
     setManualValues(emptyManualValues);
@@ -344,6 +416,7 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
     setAnswers({});
     setSessionFacts({});
     setNextQuestion(null);
+    setNumericInputErrors({});
     clearSelectedPhoto();
     setManualEntryOpen(false);
     setManualValues(emptyManualValues);
@@ -484,50 +557,75 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         <div className="eyebrow">{text.allQuestions}</div>
         <p className="muted">{text.allQuestionsHint}</p>
         <div className="form-grid">
-          {fields.map((field) => (
-            <label className="field" key={field.fact}>
-              <span>{text[field.labelKey]}</span>
-              {field.kind === "sector" ? (
-                <select
-                  disabled={busy}
-                  value={answers[field.fact] ?? ""}
-                  onChange={(event) => setAnswer(field.fact, event.target.value)}
-                >
-                  <option value="">—</option>
-                  <option value="shop">{text.shop}</option>
-                  <option value="office">{text.office}</option>
-                  <option value="other">{text.otherSector}</option>
-                </select>
-              ) : field.kind === "yesno" ? (
-                <select
-                  disabled={busy}
-                  value={answers[field.fact] ?? ""}
-                  onChange={(event) => setAnswer(field.fact, event.target.value)}
-                >
-                  <option value="">—</option>
-                  <option value="yes">{text.yes}</option>
-                  <option value="no">{text.no}</option>
-                </select>
-              ) : field.kind === "summary" ? (
-                <textarea
-                  disabled={busy}
-                  rows={4}
-                  maxLength={500}
-                  value={answers[field.fact] ?? ""}
-                  onChange={(event) => setAnswer(field.fact, event.target.value)}
-                />
-              ) : (
-                <input
-                  disabled={busy}
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={answers[field.fact] ?? ""}
-                  onChange={(event) => setAnswer(field.fact, event.target.value)}
-                />
-              )}
-            </label>
-          ))}
+          {fields.map((field) => {
+            const value = answers[field.fact] ?? "";
+            const invalidCharacter = numericInputErrors[field.fact] ?? false;
+            const invalid =
+              field.kind === "number" &&
+              (invalidCharacter ||
+                isInvalidNumericAnswer(value, field.fact === "months_unpaid"));
+            const errorId = `${field.fact}-error`;
+            return (
+              <label className="field" key={field.fact}>
+                <span>{text[field.labelKey]}</span>
+                {field.kind === "sector" ? (
+                  <select
+                    disabled={busy}
+                    value={answers[field.fact] ?? ""}
+                    onChange={(event) => setAnswer(field.fact, event.target.value)}
+                  >
+                    <option value="">—</option>
+                    <option value="shop">{text.shop}</option>
+                    <option value="office">{text.office}</option>
+                    <option value="other">{text.otherSector}</option>
+                  </select>
+                ) : field.kind === "yesno" ? (
+                  <select
+                    disabled={busy}
+                    value={answers[field.fact] ?? ""}
+                    onChange={(event) => setAnswer(field.fact, event.target.value)}
+                  >
+                    <option value="">—</option>
+                    <option value="yes">{text.yes}</option>
+                    <option value="no">{text.no}</option>
+                  </select>
+                ) : field.kind === "summary" ? (
+                  <textarea
+                    disabled={busy}
+                    rows={4}
+                    maxLength={500}
+                    value={answers[field.fact] ?? ""}
+                    onChange={(event) => setAnswer(field.fact, event.target.value)}
+                  />
+                ) : (
+                  <input
+                    disabled={busy}
+                    type="text"
+                    inputMode={field.fact === "months_unpaid" ? "numeric" : "decimal"}
+                    value={value}
+                    aria-invalid={invalid}
+                    aria-describedby={invalid ? errorId : undefined}
+                    onChange={(event) =>
+                      updateNumericInput(
+                        field.fact,
+                        event.target.value,
+                        (nextValue) => setAnswer(field.fact, nextValue),
+                      )
+                    }
+                  />
+                )}
+                {invalid && (
+                  <small className="field-error" id={errorId} role="alert">
+                    {invalidCharacter
+                      ? text.invalidNumericInput
+                      : field.fact === "months_unpaid"
+                      ? text.invalidMonthsValue
+                      : text.invalidNumericValue}
+                  </small>
+                )}
+              </label>
+            );
+          })}
         </div>
       </div>
 
@@ -596,48 +694,119 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         {extraction && (
           <div className="extraction-fields">
             <p className="field-hint">{text.fieldReviewHint}</p>
-            {extraction.fields.map((field) => (
-              <label className="field compact-field" key={field.name}>
-                <span>{payslipFieldLabel(field.name, text)}</span>
-                <input
-                  disabled={busy}
-                  type={field.name === "pay_period" ? "text" : "number"}
-                  min={field.name === "pay_period" ? undefined : 0}
-                  step="any"
-                  value={extractedValues[field.name] ?? ""}
-                  onChange={(event) =>
-                    setExtractedValues((current) => ({ ...current, [field.name]: event.target.value }))
-                  }
-                />
-                {field.needs_review && <small>{text.needsReview}</small>}
-              </label>
-            ))}
-            <button className="secondary-button" disabled={busy} onClick={confirmFields}>{text.confirmFields}</button>
+            {extraction.fields.map((field) => {
+              const isNumeric = field.name !== "pay_period";
+              const value = extractedValues[field.name] ?? "";
+              const errorKey = `extracted:${field.name}`;
+              const invalidCharacter = numericInputErrors[errorKey] ?? false;
+              const invalid =
+                isNumeric &&
+                (invalidCharacter || isInvalidNumericAnswer(value));
+              const errorId = `extracted-${field.name}-error`;
+              return (
+                <label className="field compact-field" key={field.name}>
+                  <span>{payslipFieldLabel(field.name, text)}</span>
+                  <input
+                    disabled={busy}
+                    type="text"
+                    inputMode={isNumeric ? "decimal" : undefined}
+                    value={value}
+                    aria-invalid={invalid}
+                    aria-describedby={invalid ? errorId : undefined}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      if (isNumeric) {
+                        updateNumericInput(errorKey, nextValue, (validValue) =>
+                          setExtractedValues((current) => ({
+                            ...current,
+                            [field.name]: validValue,
+                          })),
+                        );
+                      } else {
+                        setError("");
+                        setExtractedValues((current) => ({
+                          ...current,
+                          [field.name]: nextValue,
+                        }));
+                      }
+                    }}
+                  />
+                  {field.needs_review && <small>{text.needsReview}</small>}
+                  {invalid && (
+                    <small className="field-error" id={errorId} role="alert">
+                      {invalidCharacter
+                        ? text.invalidNumericInput
+                        : text.invalidNumericValue}
+                    </small>
+                  )}
+                </label>
+              );
+            })}
+            <button className="secondary-button" disabled={busy || hasInvalidExtractedValue} onClick={confirmFields}>{text.confirmFields}</button>
           </div>
         )}
         {manualEntryOpen && (
           <div className="manual-payslip-fields">
             <p className="field-hint">{text.manualPayslipHint}</p>
-            {manualPayslipFields.map((field) => (
-              <label className="field compact-field" key={field}>
-                <span>{payslipFieldLabel(field, text)}</span>
-                <input
-                  disabled={busy}
-                  type={field === "pay_period" ? "text" : "number"}
-                  min={field === "pay_period" ? undefined : 0}
-                  step="any"
-                  value={manualValues[field]}
-                  onChange={(event) =>
-                    setManualValues((current) => ({ ...current, [field]: event.target.value }))
-                  }
-                />
-              </label>
-            ))}
+            {manualPayslipFields.map((field) => {
+              const isNumeric = field !== "pay_period";
+              const value = manualValues[field];
+              const errorKey = `manual:${field}`;
+              const invalidCharacter = numericInputErrors[errorKey] ?? false;
+              const invalid =
+                isNumeric &&
+                (invalidCharacter || isInvalidNumericAnswer(value));
+              const errorId = `manual-${field}-error`;
+              return (
+                <label className="field compact-field" key={field}>
+                  <span>{payslipFieldLabel(field, text)}</span>
+                  <input
+                    disabled={busy}
+                    type="text"
+                    inputMode={isNumeric ? "decimal" : undefined}
+                    value={value}
+                    aria-invalid={invalid}
+                    aria-describedby={invalid ? errorId : undefined}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      if (isNumeric) {
+                        updateNumericInput(errorKey, nextValue, (validValue) =>
+                          setManualValues((current) => ({
+                            ...current,
+                            [field]: validValue,
+                          })),
+                        );
+                      } else {
+                        setError("");
+                        setManualValues((current) => ({
+                          ...current,
+                          [field]: nextValue,
+                        }));
+                      }
+                    }}
+                  />
+                  {invalid && (
+                    <small className="field-error" id={errorId} role="alert">
+                      {invalidCharacter
+                        ? text.invalidNumericInput
+                        : text.invalidNumericValue}
+                    </small>
+                  )}
+                </label>
+              );
+            })}
             <div className="upload-actions">
-              <button className="secondary-button" disabled={busy} onClick={() => void saveManualPayslip()}>
+              <button className="secondary-button" disabled={busy || hasInvalidManualValue} onClick={() => void saveManualPayslip()}>
                 {busy ? text.working : text.savePayslipDetails}
               </button>
-              <button className="secondary-button" disabled={busy} onClick={() => setManualEntryOpen(false)}>
+              <button
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => {
+                  setManualEntryOpen(false);
+                  clearNumericInputErrors("manual:");
+                }}
+              >
                 {text.cancel}
               </button>
             </div>
@@ -662,18 +831,32 @@ export default function WorkerApp({ language, text, active, onFlowActive }: Prop
         <label className="field optional-claim-field">
           <span>{text.claimedAmount}</span>
           <input
-            type="number"
-            min={0}
-            step="any"
+            type="text"
+            inputMode="decimal"
             value={answers.claimed_amount ?? ""}
-            onChange={(event) => setAnswer("claimed_amount", event.target.value)}
+            aria-invalid={invalidClaimedAmount}
+            aria-describedby={invalidClaimedAmount ? "claimed-amount-error" : undefined}
+            onChange={(event) =>
+              updateNumericInput(
+                "claimed_amount",
+                event.target.value,
+                (value) => setAnswer("claimed_amount", value),
+              )
+            }
           />
+          {invalidClaimedAmount && (
+            <small className="field-error" id="claimed-amount-error" role="alert">
+              {numericInputErrors.claimed_amount
+                ? text.invalidNumericInput
+                : text.invalidNumericValue}
+            </small>
+          )}
         </label>
         {!allAnswered && <p className="muted">{text.reviewIncomplete}</p>}
       </div>
 
       {error && <p className="error-message" role="alert">{error}</p>}
-      <button className="primary-button" disabled={busy || !allAnswered} onClick={submit}>
+      <button className="primary-button" disabled={busy || !allAnswered || hasInvalidAnswer} onClick={submit}>
         {busy ? text.working : text.submitCase}
       </button>
     </section>

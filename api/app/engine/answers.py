@@ -71,6 +71,8 @@ def coerce(fact: str, value: Any) -> Any:
             number = float(tokens[0].replace(",", ""))
         if not math.isfinite(number) or number < 0:
             raise AnswerError(f"{fact} cannot be negative")
+        if fact == "months_unpaid" and not number.is_integer():
+            raise AnswerError(f"{fact} must be a whole number")
         return number
 
     text = str(value).strip().lower()
