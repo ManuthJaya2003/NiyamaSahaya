@@ -1,0 +1,153 @@
+{
+  "evaluation_type": "demo-only-smoke-checks",
+  "notice": "Synthetic checks against unverified demo rules. Not legal evaluation or evidence of real-world accuracy.",
+  "cases": [
+    {
+      "id": "demo-shop-overtime-supported",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 48,
+        "overtime_hours_month": 40
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 13500.0,
+        "gap": 13500.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-factory-overtime-needs-officer",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "factory",
+        "weekly_hours": 60,
+        "overtime_hours_month": 40
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "needs_officer",
+        "rule_ids": [],
+        "computed": null,
+        "desk": "wages",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-unpaid-epf-etf",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": false,
+        "etf_paid_by_employer": false
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": [
+          "demo.epf.employer.rate",
+          "demo.epf.employee.rate",
+          "demo.etf.employer.rate"
+        ],
+        "computed": 11960.0,
+        "gap": 11960.0,
+        "desk": "contributions",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-only-etf-unpaid",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": true,
+        "etf_paid_by_employer": false
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.etf.employer.rate"],
+        "computed": 1560.0,
+        "gap": 1560.0,
+        "desk": "contributions",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-contributions-paid",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": true,
+        "etf_paid_by_employer": true
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "not_supported",
+        "rule_ids": [
+          "demo.epf.employer.rate",
+          "demo.epf.employee.rate",
+          "demo.etf.employer.rate"
+        ],
+        "desk": "contributions",
+        "missing_documents": []
+      }
+    }
+  ]
+}
