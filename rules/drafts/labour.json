@@ -7,9 +7,13 @@
       "status": "draft",
       "scope": [{"fact": "sector", "op": "in", "value": ["shop", "office"]}],
       "applies_if": [{"fact": "weekly_hours", "op": "gt", "value": 45}],
-      "calculation": {"type": "overtime", "multiplier": 1.5, "hours_divisor": null},
+      "calculation": {"type": "overtime", "multiplier": 1.5, "hours_divisor": 240},
       "required_documents": ["payslip", "attendance_record"],
-      "citation": {"source_id": "shop-office-act", "clause": "TO_VERIFY", "page": null},
+      "citation": {
+        "source_id": "shop-office-act",
+        "clause": "Shop and Office Employees Regulations, 1954, regs. 6-9; especially regs. 7, 8(b), and 9(2)",
+        "page": 192
+      },
       "question": {"fact": "weekly_hours", "en": "How many hours did you work in a normal week?", "si": "TO_TRANSLATE", "ta": "TO_TRANSLATE"},
       "reviewed_by": null
     },
@@ -21,7 +25,11 @@
       "applies_if": [{"fact": "epf_paid_by_employer", "op": "eq", "value": false}],
       "calculation": {"type": "epf_employer", "rate": 0.12},
       "required_documents": ["payslip"],
-      "citation": {"source_id": "epf-act", "clause": "TO_VERIFY", "page": null},
+      "citation": {
+        "source_id": "epf-act",
+        "clause": "Employees' Provident Fund Act, No. 15 of 1958, ss. 8 and 10(2); EPF Department Employers FAQ, Q2-Q3",
+        "page": null
+      },
       "question": {"fact": "epf_paid_by_employer", "en": "Has your employer been paying your EPF contributions?", "si": "TO_TRANSLATE", "ta": "TO_TRANSLATE"},
       "reviewed_by": null
     },
@@ -33,7 +41,11 @@
       "applies_if": [{"fact": "epf_paid_by_employer", "op": "eq", "value": false}],
       "calculation": {"type": "epf_employee", "rate": 0.08},
       "required_documents": ["payslip"],
-      "citation": {"source_id": "epf-act", "clause": "TO_VERIFY", "page": null},
+      "citation": {
+        "source_id": "epf-act",
+        "clause": "Employees' Provident Fund Act, No. 15 of 1958, ss. 8, 10(1), and 15; EPF Department Employers FAQ, Q2-Q3",
+        "page": null
+      },
       "question": {"fact": "epf_paid_by_employer", "en": "Has your employer been paying your EPF contributions?", "si": "TO_TRANSLATE", "ta": "TO_TRANSLATE"},
       "reviewed_by": null
     },
@@ -45,7 +57,11 @@
       "applies_if": [{"fact": "etf_paid_by_employer", "op": "eq", "value": false}],
       "calculation": {"type": "etf_employer", "rate": 0.03},
       "required_documents": ["payslip"],
-      "citation": {"source_id": "etf-act", "clause": "TO_VERIFY", "page": null},
+      "citation": {
+        "source_id": "etf-act",
+        "clause": "Employees' Trust Fund Act, No. 46 of 1980, ss. 2, 15, 16, and 30; ETF Board Employers FAQ",
+        "page": null
+      },
       "question": {"fact": "etf_paid_by_employer", "en": "Has your employer been paying your ETF contributions?", "si": "TO_TRANSLATE", "ta": "TO_TRANSLATE"},
       "reviewed_by": null
     }

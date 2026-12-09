@@ -1,6 +1,6 @@
 # Rule packs
 
-- `sources/` source PDFs and links the rules are drawn from.
+- `sources/` source PDFs and links the rules are drawn from; see [`sources/README.md`](sources/README.md) for the source ID index.
 - `drafts/` rules drafted by a person or by `scripts/compile_rules.py`. Never loaded by the engine.
 - `packs/<pack>/` approved rules only. The engine loads from here.
 
