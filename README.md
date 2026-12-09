@@ -1,45 +1,85 @@
 # NiyamaSahaya
 
-NiyamaSahaya helps workers prepare labour complaints and routes submitted cases to an officer. Automated results use approved, clause-cited rules only; cases that cannot be checked are sent for officer review.
+NiyamaSahaya is a demonstration prototype that helps workers prepare a labour complaint and routes submitted cases to an officer. It is not an official government service and does not provide legal advice. Use synthetic information only.
+
+## Architecture
+
+```text
+Worker / officer browser (React + Vite PWA)
+                  |
+          /api requests
+                  v
+       FastAPI routes and schemas
+          |                 |
+  answer validation     SQLite store
+          |
+  rule engine and triage ---- rule packs
+          |
+  case result and officer queue
+```
+
+- `web/src/citizen` contains worker intake, payslip review, and voice UI; `web/src/officer` contains the officer queue and case actions.
+- `api/app/routes.py` validates requests and coordinates sessions, document extraction, triage, and officer actions. `api/app/schemas` defines the API data models.
+- `api/app/engine` validates answers and evaluates rules, calculates amounts, and assigns priority. `api/app/agents/triage.py` runs those deterministic steps and can use Gemini for issue classification when needed and for wording explanations. Model output does not determine the verdict, amount, or priority.
+- `api/app/store/sqlite.py` persists sessions and cases in SQLite. The default database is `data/niyamasahaya.sqlite3`; set `DATABASE_PATH` to use another location.
+- `api/app/privacy` masks Sri Lankan NIC and phone patterns in free-text answers, officer queue responses, and formatted logs. This masking does not remove personal information from uploaded images or audio sent to an online service; never use real personal data.
+
+### Rules and demo mode
+
+The loader reads approved rules from `rules/packs`. Draft rules are not used for decisions. The repository currently includes a draft pack and an explicitly labelled demo pack, but no verified legal rule pack.
+
+Demo rules are disabled by default. To load the unverified rules in `rules/demo`, set `DEMO_RULES=1` in `.env` and restart the API. Demo results and citations are not law and must never be used to assess a real complaint. Leave this setting at `0` for normal operation.
+
+### Important demo limitations
+
+- The officer PIN (`1234`) is a client-side demonstration gate, not authentication. Do not expose this build as a production service or use it for real cases.
+- Gemini-powered payslip extraction and Live voice require a server-side `GEMINI_API_KEY` and an internet connection. Do not put that key in frontend code or commit it.
+- The PWA caches the application shell only. Submitting cases and loading the officer queue require a connection.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env`. Add a server-side `GEMINI_API_KEY` only if you want payslip extraction and Live voice; the API starts without it.
-2. Install the API dependencies and run FastAPI from the repository root:
+1. Copy `.env.example` to `.env`. Keep `DEMO_RULES=0`. Add a server-side `GEMINI_API_KEY` only if you want to try payslip extraction or Live voice.
+2. From the repository root, install API dependencies and start FastAPI:
 
    ```powershell
    python -m venv .venv
    .venv\Scripts\Activate.ps1
-   pip install -r api\requirements.txt
+   python -m pip install -r api\requirements.txt
    uvicorn app.main:app --app-dir api --reload
    ```
 
-3. In another terminal, install and run the web app:
+3. In a second terminal, install frontend dependencies and start Vite:
 
    ```powershell
-   npm --prefix web install
+   npm ci --prefix web
    npm --prefix web run dev
    ```
 
-   Open `http://localhost:5173`. Vite proxies `/api` requests to FastAPI on port 8000.
+   Open `http://localhost:5173`. Vite proxies `/api` requests to FastAPI on port 8000. The API health check is `http://localhost:8000/api/health`.
 
-The default SQLite database is `data/niyamasahaya.sqlite3`; set `DATABASE_PATH` to change it. The web app can be installed as a PWA. Offline mode caches the app shell only; submitting cases and loading the officer queue require a connection.
-
-## API
+## API overview
 
 - `GET /api/health`
-- `GET /api/rules/{pack}` — returns approved rules only.
-- `POST /api/sessions`, `POST /api/sessions/{id}/answers`, `POST /api/sessions/{id}/documents`, `POST /api/sessions/{id}/submit`
-- `POST /api/live-token` — creates a short-lived, single-use Live API token; the permanent API key stays on the server.
-- `GET /api/cases`, `PATCH /api/cases/{id}` — officer queue and audited actions.
+- `GET /api/rules/{pack}`
+- `POST /api/sessions`
+- `POST /api/sessions/{id}/answers`
+- `POST /api/sessions/{id}/documents`
+- `POST /api/sessions/{id}/submit`
+- `POST /api/live-token` — creates a short-lived Live API token; the permanent API key stays on the server.
+- `GET /api/cases`
+- `PATCH /api/cases/{id}` — officer actions are recorded with their reasons.
 
-Payslip images are processed in memory and are not written to disk. Extracted fields are not used in calculations until the worker confirms them. Do not enter real names, NIC numbers, phone numbers, or other identifying details. Use synthetic data for demonstrations.
+Payslip images are processed in memory and are not written to disk. Extracted fields are not used in calculations until the worker confirms them. Use only invented names, NICs, phone numbers, payslips, and complaint details.
 
 ## Checks
 
+Run these from the repository root after installing dependencies:
+
 ```powershell
-.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe -m pytest api\tests
 .venv\Scripts\ruff.exe check api
 npm --prefix web test
 npm --prefix web run build
 ```
+
+For a clean-clone check, clone the branch into a new directory and follow **Run locally** and **Checks** above. The repository CI also runs API tests, Ruff, frontend tests, TypeScript checking, and a production build on pull requests and pushes to `main`.

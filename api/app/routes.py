@@ -23,6 +23,7 @@ from app.engine.answers import (
     record_answer,
 )
 from app.engine.loader import RULES_DIR, load_pack
+from app.privacy import mask_value
 from app.schemas.case import AuditEntry, Case, Evidence, OfficerAction
 from app.schemas.rule import Question
 from app.schemas.session import (
@@ -330,7 +331,11 @@ def submit_session(session_id: str, payload: SessionSubmit) -> SubmitOut:
 
 @router.get("/cases", response_model=list[Case])
 def list_cases() -> list[Case]:
-    return store.list_cases()
+    # Defence in depth: mask again on the way out, even though free text is masked on input.
+    return [
+        Case.model_validate(mask_value(case.model_dump(mode="json")))
+        for case in store.list_cases()
+    ]
 
 
 @router.patch("/cases/{case_id}", response_model=Case)

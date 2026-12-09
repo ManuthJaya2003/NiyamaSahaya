@@ -1,0 +1,73 @@
+{
+  "pack": "labour",
+  "rules": [
+    {
+      "id": "demo.ot.shop_office.rate",
+      "version": 1,
+      "status": "approved",
+      "scope": [{"fact": "sector", "op": "in", "value": ["shop", "office"]}],
+      "applies_if": [{"fact": "weekly_hours", "op": "gt", "value": 45}],
+      "calculation": {"type": "overtime", "multiplier": 1.5, "hours_divisor": 200},
+      "required_documents": ["payslip", "attendance_record"],
+      "citation": {"source_id": "DEMO RULE (not the law)", "clause": "DEMO ONLY - unverified", "page": null},
+      "question": {
+        "fact": "weekly_hours",
+        "en": "How many hours do you work in a normal week?",
+        "si": "සාමාන්‍ය සතියක ඔබ පැය කීයක් වැඩ කරනවාද?",
+        "ta": "ஒரு வழக்கமான வாரத்தில் எத்தனை மணிநேரம் வேலை செய்கிறீர்கள்?"
+      },
+      "reviewed_by": "DEMO - not reviewed"
+    },
+    {
+      "id": "demo.epf.employer.rate",
+      "version": 1,
+      "status": "approved",
+      "scope": [],
+      "applies_if": [{"fact": "epf_paid_by_employer", "op": "eq", "value": false}],
+      "calculation": {"type": "epf_employer", "rate": 0.12},
+      "required_documents": ["payslip"],
+      "citation": {"source_id": "DEMO RULE (not the law)", "clause": "DEMO ONLY - unverified", "page": null},
+      "question": {
+        "fact": "epf_paid_by_employer",
+        "en": "Has your employer paid your EPF contributions?",
+        "si": "ඔබගේ සේවායෝජකයා EPF දායක මුදල් ගෙවා තිබේද?",
+        "ta": "உங்கள் பணியமர்த்துநர் EPF பங்களிப்புகளைச் செலுத்தியுள்ளாரா?"
+      },
+      "reviewed_by": "DEMO - not reviewed"
+    },
+    {
+      "id": "demo.epf.employee.rate",
+      "version": 1,
+      "status": "approved",
+      "scope": [],
+      "applies_if": [{"fact": "epf_paid_by_employer", "op": "eq", "value": false}],
+      "calculation": {"type": "epf_employee", "rate": 0.08},
+      "required_documents": ["payslip"],
+      "citation": {"source_id": "DEMO RULE (not the law)", "clause": "DEMO ONLY - unverified", "page": null},
+      "question": {
+        "fact": "epf_paid_by_employer",
+        "en": "Has your employer paid your EPF contributions?",
+        "si": "ඔබගේ සේවායෝජකයා EPF දායක මුදල් ගෙවා තිබේද?",
+        "ta": "உங்கள் பணியமர்த்துநர் EPF பங்களிப்புகளைச் செலுத்தியுள்ளாரா?"
+      },
+      "reviewed_by": "DEMO - not reviewed"
+    },
+    {
+      "id": "demo.etf.employer.rate",
+      "version": 1,
+      "status": "approved",
+      "scope": [],
+      "applies_if": [{"fact": "etf_paid_by_employer", "op": "eq", "value": false}],
+      "calculation": {"type": "etf_employer", "rate": 0.03},
+      "required_documents": ["payslip"],
+      "citation": {"source_id": "DEMO RULE (not the law)", "clause": "DEMO ONLY - unverified", "page": null},
+      "question": {
+        "fact": "etf_paid_by_employer",
+        "en": "Has your employer paid your ETF contributions?",
+        "si": "ඔබගේ සේවායෝජකයා ETF දායක මුදල් ගෙවා තිබේද?",
+        "ta": "உங்கள் பணியமர்த்துநர் ETF பங்களிப்புகளைச் செலுத்தியுள்ளாரா?"
+      },
+      "reviewed_by": "DEMO - not reviewed"
+    }
+  ]
+}
