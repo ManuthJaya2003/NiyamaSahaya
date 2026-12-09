@@ -22,7 +22,10 @@ Open the printed Vite URL (usually http://localhost:5173).
 `docs/samples/sample-payslip.png` — a synthetic Sri Lankan payslip for
 "Sunrise Trading (Pvt) Ltd", pay period **2026-11**, Employee ID E-0427.
 
-Upload it on the payslip step. Extraction runs automatically and should fill:
+Upload it on the payslip step. Image extraction requires an internet connection and a
+server-side `GEMINI_API_KEY`. If extraction is unavailable, enter the values manually.
+Extraction is best-effort, so check and correct every field before confirming. The
+expected synthetic values are:
 
 | Field | Expected value |
 |---|---|

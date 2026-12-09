@@ -9,6 +9,7 @@ import {
   priorityReasonLabel,
   type Messages,
 } from "../i18n";
+import { isIntegerInputAllowed } from "../citizen/answerValidation";
 import { parsePriorityScore } from "./actionValidation";
 import {
   filterCases,
@@ -66,6 +67,7 @@ export default function OfficerApp({ text }: Props) {
   const [reason, setReason] = useState("");
   const [newDesk, setNewDesk] = useState<Desk>("general");
   const [newScore, setNewScore] = useState("50");
+  const [scoreInputError, setScoreInputError] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const filteredCases = useMemo(
@@ -83,6 +85,7 @@ export default function OfficerApp({ text }: Props) {
   );
   const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
+  const invalidPriorityScore = scoreInputError || parsePriorityScore(newScore) === null;
   const activeFilterCount = [
     search.trim() !== "",
     statusFilter !== "all",
@@ -102,6 +105,7 @@ export default function OfficerApp({ text }: Props) {
     setReason("");
     setNewDesk("general");
     setNewScore("50");
+    setScoreInputError(false);
   }, [selectedId]);
 
   const refresh = useCallback(async () => {
@@ -373,9 +377,31 @@ export default function OfficerApp({ text }: Props) {
               <button className="secondary-button" disabled={busy} onClick={() => void act("reroute")}>{text.reroute}</button>
               <label className="field">
                 <span>{text.newScore}</span>
-                <input disabled={busy} type="number" min={0} max={100} value={newScore} onChange={(event) => setNewScore(event.target.value)} />
+                <input
+                  disabled={busy}
+                  type="text"
+                  inputMode="numeric"
+                  value={newScore}
+                  aria-invalid={invalidPriorityScore}
+                  aria-describedby={invalidPriorityScore ? "priority-score-error" : undefined}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setError("");
+                    if (!isIntegerInputAllowed(value)) {
+                      setScoreInputError(true);
+                      return;
+                    }
+                    setScoreInputError(false);
+                    setNewScore(value);
+                  }}
+                />
+                {invalidPriorityScore && (
+                  <small className="field-error" id="priority-score-error" role="alert">
+                    {text.priorityScoreRange}
+                  </small>
+                )}
               </label>
-              <button className="secondary-button" disabled={busy} onClick={() => void act("override")}>{text.override}</button>
+              <button className="secondary-button" disabled={busy || invalidPriorityScore} onClick={() => void act("override")}>{text.override}</button>
             </div>
           </article>
         ) : null}
