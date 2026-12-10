@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { IssueType } from "../lib/api";
-import { filterCases, sortCasesByPriority, summarizeCases } from "./caseFilters";
+import { filterCases, maskedContact, sortCasesByPriority, summarizeCases } from "./caseFilters";
 
 const cases = [
   {
@@ -85,5 +85,20 @@ describe("officer case filters", () => {
       documentsRequested: 0,
       highPriority: 0,
     });
+  });
+});
+
+describe("masked worker contact in the queue", () => {
+  it("reads the masked NIC and phone the API returned", () => {
+    expect(maskedContact({ nic: "**********78", phone: "********67", sector: "shop" })).toEqual({
+      nic: "**********78",
+      phone: "********67",
+    });
+  });
+
+  it("reports nothing when the worker did not give contact details", () => {
+    expect(maskedContact({ sector: "shop" })).toEqual({ nic: null, phone: null });
+    expect(maskedContact({ nic: "   ", phone: 771234567 })).toEqual({ nic: null, phone: null });
+    expect(maskedContact({})).toEqual({ nic: null, phone: null });
   });
 });

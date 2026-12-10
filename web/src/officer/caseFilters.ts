@@ -50,3 +50,21 @@ export function summarizeCases<T extends FilterableCase>(cases: readonly T[]) {
     highPriority: cases.filter((item) => item.priority.score >= HIGH_PRIORITY_THRESHOLD).length,
   };
 }
+
+/**
+ * Worker contact details for the queue.
+ *
+ * The API masks NIC and phone numbers before any case leaves the server, so
+ * these strings are already masked here; the desk never sees the raw value.
+ * The intake does not ask for them, so both are null unless the worker gave one.
+ */
+export function maskedContact(facts: Record<string, unknown>): {
+  nic: string | null;
+  phone: string | null;
+} {
+  const read = (key: string): string | null => {
+    const value = facts[key];
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  };
+  return { nic: read("nic"), phone: read("phone") };
+}

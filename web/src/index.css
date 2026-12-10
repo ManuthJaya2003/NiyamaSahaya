@@ -142,6 +142,8 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 .voice-panel-heading p { margin: 5px 0 0; color: #65777e; font-size: 12px; line-height: 1.5; }
 .voice-button { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; border: 1px solid #b8d5d0; border-radius: 9px; color: #086c60; background: #fff; font-size: 12px; font-weight: 700; }
 .voice-button.active { color: #fff; border-color: #aa382c; background: #aa382c; }
+.voice-clip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.voice-clip small { color: #65777e; font-size: 12px; line-height: 1.5; }
 .voice-transcript { max-height: 200px; margin-top: 14px; padding: 12px; overflow-y: auto; border-radius: 8px; background: #fff; font-size: 12px; }
 .voice-transcript strong { color: #50636d; }
 .voice-transcript p { margin: 7px 0 0; color: #344a56; line-height: 1.5; }
@@ -208,6 +210,7 @@ h2 { margin: 8px 0 0; font-size: 21px; overflow-wrap: anywhere; }
 .case-row-top, .case-detail-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .case-row-top strong { min-width: 0; color: #172c3c; overflow-wrap: anywhere; }
 .case-row-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.case-row-contact { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; }
 .status-pill { width: fit-content; padding: 4px 8px; border-radius: 20px; color: #405760; background: #eef3f3; font-size: 11px; font-weight: 650; }
 .priority-pill { display: inline-flex; gap: 4px; white-space: nowrap; padding: 5px 8px; border-radius: 20px; color: #4a606a; background: #eef3f3; font-size: 11px; font-weight: 750; }
 .priority-pill.high { color: #8e3b15; background: #fff0e7; }

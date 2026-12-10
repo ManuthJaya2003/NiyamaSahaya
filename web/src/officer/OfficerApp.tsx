@@ -14,6 +14,7 @@ import { parsePriorityScore } from "./actionValidation";
 import {
   filterCases,
   HIGH_PRIORITY_THRESHOLD,
+  maskedContact,
   sortCasesByPriority,
   summarizeCases,
   type PriorityFilter,
@@ -257,25 +258,32 @@ export default function OfficerApp({ text }: Props) {
               </button>
             </div>
           )}
-          {filteredCases.map((item) => (
-            <button
-              className={`case-row ${selectedId === item.case_id ? "selected" : ""}`}
-              key={item.case_id}
-              onClick={() => setSelectedId(item.case_id)}
-            >
-              <span className="case-row-top">
-                <strong>{item.case_id}</strong>
-                <span className={`priority-pill ${item.priority.score >= HIGH_PRIORITY_THRESHOLD ? "high" : ""}`}>
-                  {text.priority} {item.priority.score}
+          {filteredCases.map((item) => {
+            const contact = maskedContact(item.facts);
+            return (
+              <button
+                className={`case-row ${selectedId === item.case_id ? "selected" : ""}`}
+                key={item.case_id}
+                onClick={() => setSelectedId(item.case_id)}
+              >
+                <span className="case-row-top">
+                  <strong>{item.case_id}</strong>
+                  <span className={`priority-pill ${item.priority.score >= HIGH_PRIORITY_THRESHOLD ? "high" : ""}`}>
+                    {text.priority} {item.priority.score}
+                  </span>
                 </span>
-              </span>
-              <span>{issueTypeLabel(item.issue_type, text)}</span>
-              <span className="case-row-meta">
-                <span className="status-pill">{text.caseStatuses[item.status]}</span>
-                <span className="muted">{text.desk}: {text.caseDesks[item.desk]}</span>
-              </span>
-            </button>
-          ))}
+                <span>{issueTypeLabel(item.issue_type, text)}</span>
+                <span className="case-row-meta">
+                  <span className="status-pill">{text.caseStatuses[item.status]}</span>
+                  <span className="muted">{text.desk}: {text.caseDesks[item.desk]}</span>
+                </span>
+                <span className="case-row-contact">
+                  <span className="muted">{text.factLabels.nic}: {contact.nic ?? text.notCollected}</span>
+                  <span className="muted">{text.factLabels.phone}: {contact.phone ?? text.notCollected}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {selected ? (
@@ -297,6 +305,8 @@ export default function OfficerApp({ text }: Props) {
               <div><dt>{text.desk}</dt><dd>{text.caseDesks[selected.desk]}</dd></div>
               <div><dt>{text.complaintType}</dt><dd>{issueTypeLabel(selected.issue_type, text)}</dd></div>
               <div><dt>{text.outcome}</dt><dd>{verdictLabels[selected.verdict.result]}</dd></div>
+              <div><dt>{text.factLabels.nic}</dt><dd>{maskedContact(selected.facts).nic ?? text.notCollected}</dd></div>
+              <div><dt>{text.factLabels.phone}</dt><dd>{maskedContact(selected.facts).phone ?? text.notCollected}</dd></div>
               {selected.calculation.claimed !== null && <div><dt>{text.claimedAmount}</dt><dd>LKR {selected.calculation.claimed.toFixed(2)}</dd></div>}
               {selected.calculation.computed !== null && <div><dt>{text.computedAmount}</dt><dd>LKR {selected.calculation.computed.toFixed(2)}</dd></div>}
               {selected.calculation.gap !== null && <div><dt>{text.unpaidDifference}</dt><dd>LKR {selected.calculation.gap.toFixed(2)}</dd></div>}

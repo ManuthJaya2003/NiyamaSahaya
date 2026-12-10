@@ -138,6 +138,21 @@ export function createLiveToken(language: Language) {
   );
 }
 
+export interface VoiceClip {
+  transcript: string;
+  facts: Array<{ fact: string; value: string | number | boolean }>;
+}
+
+/** Fallback for when the live conversation is unavailable: one recorded clip. */
+export function uploadVoiceClip(sessionId: string, clip: Blob) {
+  const form = new FormData();
+  form.append("file", clip, "recording.webm");
+  return request<VoiceClip>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/voice`,
+    { method: "POST", body: form },
+  );
+}
+
 export function fetchCases() {
   return request<CaseRecord[]>("/api/cases");
 }

@@ -4,8 +4,10 @@ import { GoogleGenAI, Modality, Type } from "@google/genai";
 import {
   createLiveToken,
   submitAnswer,
+  uploadVoiceClip,
   type Language,
   type NextQuestion,
+  type VoiceClip,
 } from "../lib/api";
 import { floatToPcm16, pcm16ToBase64 } from "../lib/audio";
 import type { Messages } from "../i18n";
@@ -83,12 +85,16 @@ export default function LiveVoice({
   const [connecting, setConnecting] = useState(false);
   const [transcript, setTranscript] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [clipState, setClipState] = useState<"idle" | "recording" | "sending">("idle");
   const sessionRef = useRef<LiveSession | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const processorRef = useRef<AudioWorkletNode | null>(null);
   const muteRef = useRef<GainNode | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const clipStreamRef = useRef<MediaStream | null>(null);
+  const clipChunksRef = useRef<Blob[]>([]);
   const nextPlaybackTime = useRef(0);
 
   function appendTranscript(line: string) {
@@ -197,6 +203,112 @@ export default function LiveVoice({
     setConnecting(false);
   }, [stopAudioResources]);
 
+  const releaseClipResources = useCallback(() => {
+    clipStreamRef.current?.getTracks().forEach((track) => track.stop());
+    clipStreamRef.current = null;
+    recorderRef.current = null;
+    clipChunksRef.current = [];
+  }, []);
+
+  function cancelClip() {
+    const recorder = recorderRef.current;
+    if (recorder) recorder.onstop = null;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    releaseClipResources();
+    setClipState("idle");
+  }
+
+  /** Post the heard facts in order, retrying the ones the intake rejected. */
+  async function applyClipFacts(facts: VoiceClip["facts"]) {
+    let pending = [...facts];
+    let nextQuestion: NextQuestion | null = null;
+    let lastError = "";
+    while (pending.length > 0) {
+      const rejected: VoiceClip["facts"] = [];
+      let progressed = false;
+      for (const item of pending) {
+        try {
+          const result = await submitAnswer(sessionId, item.fact, item.value);
+          nextQuestion = result.next_question;
+          onAnswer(item.fact, String(result.facts[item.fact]), result.next_question);
+          progressed = true;
+        } catch (reason) {
+          lastError = reason instanceof Error ? reason.message : "";
+          rejected.push(item);
+        }
+      }
+      if (!progressed) break;
+      pending = rejected;
+    }
+    if (pending.length > 0) setError(lastError || text.clipEmpty);
+    return nextQuestion;
+  }
+
+  async function finishClip(mimeType: string) {
+    const blob = new Blob(clipChunksRef.current, { type: mimeType });
+    releaseClipResources();
+    if (blob.size === 0) {
+      setError(text.clipEmpty);
+      setClipState("idle");
+      return;
+    }
+    setClipState("sending");
+    try {
+      const clip = await uploadVoiceClip(sessionId, blob);
+      if (clip.transcript) appendTranscript(`${text.speakerYou}: ${clip.transcript}`);
+      if (clip.facts.length === 0) {
+        setError(text.clipEmpty);
+        return;
+      }
+      await applyClipFacts(clip.facts);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : text.clipEmpty);
+    } finally {
+      setClipState("idle");
+    }
+  }
+
+  async function startClip() {
+    setError("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        throw new Error("Recording is not available in this browser.");
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+      clipStreamRef.current = stream;
+      const preferred = ["audio/webm", "audio/ogg", "audio/mp4"].find((type) =>
+        MediaRecorder.isTypeSupported(type),
+      );
+      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
+      clipChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) clipChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        void finishClip(recorder.mimeType || preferred || "audio/webm");
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setClipState("recording");
+    } catch (reason) {
+      releaseClipResources();
+      setError(
+        reason instanceof Error ? reason.message : "Recording is not available in this browser.",
+      );
+    }
+  }
+
+  function stopClip() {
+    const recorder = recorderRef.current;
+    if (!recorder || recorder.state === "inactive") {
+      setClipState("idle");
+      return;
+    }
+    recorder.stop();
+  }
+
   async function startVoice() {
     setConnecting(true);
     setError("");
@@ -275,12 +387,16 @@ export default function LiveVoice({
   }
 
   useEffect(() => {
-    if (!enabled) void stopVoice();
+    if (!enabled) {
+      cancelClip();
+      void stopVoice();
+    }
   }, [enabled, stopVoice]);
 
   useEffect(() => () => {
     sessionRef.current?.close();
     sessionRef.current = null;
+    cancelClip();
     void stopAudioResources();
   }, [stopAudioResources]);
 
@@ -299,6 +415,22 @@ export default function LiveVoice({
           {connecting ? text.voiceConnecting : active ? text.stopVoice : text.startVoice}
         </button>
       </div>
+      {!active && (
+        <div className="voice-clip">
+          <button
+            className="voice-button"
+            disabled={clipState === "sending" || connecting}
+            onClick={() => (clipState === "recording" ? stopClip() : void startClip())}
+          >
+            {clipState === "recording"
+              ? text.stopClip
+              : clipState === "sending"
+                ? text.clipSending
+                : text.recordClip}
+          </button>
+          <small>{text.clipHelp}</small>
+        </div>
+      )}
       {transcript.length > 0 && (
         <div className="voice-transcript" aria-live="polite">
           <strong>{text.transcript}</strong>
