@@ -68,6 +68,7 @@ export default function OfficerApp({ text }: Props) {
   const [newDesk, setNewDesk] = useState<Desk>("general");
   const [newScore, setNewScore] = useState("50");
   const [scoreInputError, setScoreInputError] = useState(false);
+  const [reasonError, setReasonError] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const filteredCases = useMemo(
@@ -103,6 +104,7 @@ export default function OfficerApp({ text }: Props) {
 
   useEffect(() => {
     setReason("");
+    setReasonError(false);
     setNewDesk("general");
     setNewScore("50");
     setScoreInputError(false);
@@ -124,10 +126,13 @@ export default function OfficerApp({ text }: Props) {
   }, [refresh]);
 
   async function act(action: "accept" | "request_documents" | "reroute" | "override") {
-    if (!selected || !reason.trim()) {
-      setError(text.reasonRequired);
+    if (!selected) return;
+    if (!reason.trim()) {
+      setReasonError(true);
+      setError("");
       return;
     }
+    setReasonError(false);
     const priorityScore = action === "override" ? parsePriorityScore(newScore) : null;
     if (action === "override" && priorityScore === null) {
       setError(text.priorityScoreRange);
@@ -144,6 +149,7 @@ export default function OfficerApp({ text }: Props) {
       });
       setCases((current) => current.map((item) => item.case_id === updated.case_id ? updated : item));
       setReason("");
+      setReasonError(false);
       setNewDesk("general");
       setNewScore("50");
     } catch (failure) {
@@ -362,7 +368,24 @@ export default function OfficerApp({ text }: Props) {
             <div className="officer-actions no-print">
               <label className="field">
                 <span>{text.reason}</span>
-                <textarea disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={500} />
+                <textarea
+                  disabled={busy}
+                  value={reason}
+                  aria-invalid={reasonError}
+                  aria-describedby={reasonError ? "action-reason-error" : undefined}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setReason(value);
+                    if (value.trim()) setReasonError(false);
+                  }}
+                  rows={2}
+                  maxLength={500}
+                />
+                {reasonError && (
+                  <small className="field-error" id="action-reason-error" role="alert">
+                    {text.reasonRequired}
+                  </small>
+                )}
               </label>
               <div className="action-buttons">
                 <button className="secondary-button" disabled={busy} onClick={() => void act("accept")}>{text.accept}</button>
