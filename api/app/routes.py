@@ -12,9 +12,10 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from google import genai
 from google.genai import errors, types
 
-from app.agents.gemini_client import gemini_generate, gemini_text
+from app.agents.gemini_client import gemini_generate, gemini_json
 from app.agents.payslip_extractor import ALL_FIELDS, NUMERIC_FIELDS, extract_payslip
 from app.agents.triage import run_triage
+from app.agents.voice_fallback import VoiceClipError, facts_from_clip
 from app.config import get_settings
 from app.engine.answers import (
     RECORD_ANSWER_DECLARATION,
@@ -37,6 +38,7 @@ from app.schemas.session import (
     SessionOut,
     SessionSubmit,
     SubmitOut,
+    VoiceClipOut,
 )
 from app.store.sqlite import SQLiteStore
 
@@ -45,6 +47,15 @@ logger = logging.getLogger(__name__)
 store = SQLiteStore()
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_AUDIO_TYPES = {
+    "audio/webm",
+    "audio/ogg",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/mpeg",
+    "audio/mp4",
+    "audio/mp3",
+}
 PACK_NAME = re.compile(r"^[a-z0-9_-]+$")
 RULES_FOR_ISSUE = {
     "unpaid_overtime": {"overtime"},
@@ -313,7 +324,7 @@ def submit_session(session_id: str, payload: SessionSubmit) -> SubmitOut:
         if rule.calculation.type in RULES_FOR_ISSUE.get(session["issue_type"], set())
     ]
     settings = get_settings()
-    generate_text = gemini_text() if settings.gemini_api_key else None
+    generate_text = gemini_json() if settings.gemini_api_key else None
     result = run_triage(
         case_id=str(uuid4()),
         language=session["language"],
@@ -327,6 +338,42 @@ def submit_session(session_id: str, payload: SessionSubmit) -> SubmitOut:
     session["submitted"] = True
     store.update_session(session)
     return SubmitOut(case=result.case)
+
+
+@router.post("/sessions/{session_id}/voice", response_model=VoiceClipOut)
+async def transcribe_voice_clip(
+    session_id: str,
+    file: Annotated[UploadFile, File()],
+) -> VoiceClipOut:
+    """Fallback when the live conversation is unavailable: one clip, sent to Flash.
+
+    Returns the transcript and the whitelisted facts heard in it. The client
+    still posts each fact to /answers, so ordering and validation are unchanged.
+    """
+    session = _session_or_404(session_id)
+    mime_type = (file.content_type or "").split(";")[0].strip().lower()
+    if mime_type not in ALLOWED_AUDIO_TYPES:
+        raise HTTPException(status_code=415, detail="Upload a WebM, OGG, WAV, MP3 or MP4 recording")
+    audio = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(audio) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Recording must be 8 MB or smaller")
+    if not audio:
+        raise HTTPException(status_code=422, detail="The uploaded recording is empty")
+    if not get_settings().gemini_api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Voice transcription is unavailable until the server is configured",
+        )
+    try:
+        clip = facts_from_clip(audio, mime_type, session["language"], gemini_generate())
+    except VoiceClipError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except errors.APIError as exc:
+        logger.warning("Voice clip transcription failed with HTTP status %s", exc.code)
+        raise HTTPException(
+            status_code=502, detail="The recording could not be transcribed; retry or type the answer"
+        ) from exc
+    return VoiceClipOut(transcript=clip["transcript"], facts=clip["facts"])
 
 
 @router.get("/cases", response_model=list[Case])

@@ -1,3 +1,5 @@
+import json
+
 from app.agents.explainer import build_explanation, numbers_are_grounded
 from app.agents.triage import classify_issue, run_triage
 from app.schemas import Rule
@@ -108,6 +110,21 @@ def test_classify_rejects_unexpected_output():
     assert classify_issue("x", lambda p: "Unpaid_Overtime\n") == "unpaid_overtime"
 
 
+def test_classify_reads_the_json_label():
+    assert (
+        classify_issue("x", lambda p: '{"label": "unpaid_epf_etf"}') == "unpaid_epf_etf"
+    )
+    assert (
+        classify_issue("x", lambda p: '```json\n{"label": "wrongful_termination"}\n```')
+        == "wrongful_termination"
+    )
+
+
+def test_classify_rejects_json_with_a_bad_label():
+    assert classify_issue("x", lambda p: '{"label": "pay me now"}') == "unknown"
+    assert classify_issue("x", lambda p: '{"kind": "unpaid_overtime"}') == "unknown"
+
+
 def test_classify_survives_model_failure():
     def boom(p):
         raise RuntimeError("down")
@@ -150,6 +167,24 @@ def test_explanation_accepts_grounded_model_text():
 def test_explanation_rejects_invented_number():
     r = triage(OT_FACTS, [payslip()], [overtime_rule()], issue_type="unpaid_overtime",
                generate_text=lambda p: "You are owed 99999.00 rupees.")
+    assert "99999" not in r.case.explanation
+    assert "guidance" in r.case.explanation
+
+
+def test_explanation_reads_the_json_reply():
+    reply = json.dumps(
+        {"explanation": "Your claim looks supported. The amount due is 3000.00."}
+    )
+    r = triage(OT_FACTS, [payslip()], [overtime_rule()], issue_type="unpaid_overtime",
+               generate_text=lambda p: reply)
+    assert r.case.explanation == "Your claim looks supported. The amount due is 3000.00."
+    assert r.trace[-1].by == "gemini"
+
+
+def test_explanation_json_with_invented_number_falls_back():
+    reply = json.dumps({"explanation": "You are owed 99999.00 rupees."})
+    r = triage(OT_FACTS, [payslip()], [overtime_rule()], issue_type="unpaid_overtime",
+               generate_text=lambda p: reply)
     assert "99999" not in r.case.explanation
     assert "guidance" in r.case.explanation
 

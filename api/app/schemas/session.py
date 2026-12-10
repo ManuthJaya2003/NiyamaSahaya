@@ -70,5 +70,15 @@ class SessionSubmit(BaseModel):
     issue_type: IssueType
 
 
+class VoiceFact(BaseModel):
+    fact: str
+    value: str | float | bool
+
+
+class VoiceClipOut(BaseModel):
+    transcript: str
+    facts: list[VoiceFact]
+
+
 class CasePatch(OfficerAction):
     pass

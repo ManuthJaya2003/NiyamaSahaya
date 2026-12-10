@@ -8,7 +8,9 @@ from types import SimpleNamespace
 import pytest
 from app import routes
 from app.main import app
+from app.privacy.masking import mask_text
 from app.routes import get_settings
+from app.schemas.case import Case, Priority, Verdict
 from app.store.sqlite import SQLiteStore
 from fastapi.testclient import TestClient
 from google.genai import errors
@@ -335,6 +337,131 @@ def test_live_token_requires_server_model_configuration(client):
 
     assert response.status_code == 503
     assert "not configured" in response.json()["detail"]
+
+
+def test_voice_clip_requires_server_model_configuration(client):
+    session_id = create_session(client)
+
+    response = client.post(
+        f"/api/sessions/{session_id}/voice",
+        files={"file": ("clip.webm", b"audio", "audio/webm")},
+    )
+
+    assert response.status_code == 503
+    assert "unavailable" in response.json()["detail"]
+
+
+def test_voice_clip_rejects_an_unsupported_audio_type(client):
+    session_id = create_session(client)
+
+    response = client.post(
+        f"/api/sessions/{session_id}/voice",
+        files={"file": ("notes.txt", b"hello", "text/plain")},
+    )
+
+    assert response.status_code == 415
+    assert "WebM" in response.json()["detail"]
+
+
+def test_voice_clip_returns_only_whitelisted_facts_the_flow_accepts(client, monkeypatch):
+    settings = replace(get_settings(), gemini_api_key="server-secret")
+    monkeypatch.setattr(routes, "get_settings", lambda: settings)
+    seen = {}
+
+    def fake_generate(prompt, document, mime_type):
+        seen.update(prompt=prompt, document=document, mime_type=mime_type)
+        return json.dumps(
+            {
+                "transcript": "My overtime was not paid for September.",
+                "facts": [
+                    {"fact": "sector", "value": "shop"},
+                    {"fact": "weekly_hours", "value": "48"},
+                    {"fact": "overtime_hours_month", "value": 12},
+                    {"fact": "claimed_amount", "value": 15000},
+                    {"fact": "nic", "value": "199012345678"},
+                    {"fact": "sector", "value": "office"},
+                    {"fact": "issue_summary", "value": {"nested": "object"}},
+                ],
+            }
+        )
+
+    monkeypatch.setattr(routes, "gemini_generate", lambda: fake_generate)
+    session_id = create_session(client, issue_type="unpaid_overtime")
+
+    response = client.post(
+        f"/api/sessions/{session_id}/voice",
+        files={"file": ("clip.webm", b"audio-bytes", "audio/webm")},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["transcript"] == "My overtime was not paid for September."
+    assert [item["fact"] for item in payload["facts"]] == [
+        "sector",
+        "weekly_hours",
+        "overtime_hours_month",
+        "claimed_amount",
+    ]
+    assert seen["mime_type"] == "audio/webm"
+    assert seen["document"] == b"audio-bytes"
+    assert "record_answer" in seen["prompt"] or "facts" in seen["prompt"]
+
+    # The client posts each fact to /answers, exactly like the live path does.
+    for item in payload["facts"]:
+        posted = client.post(f"/api/sessions/{session_id}/answers", json=item)
+        assert posted.status_code == 200, posted.text
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit", json={"issue_type": "unpaid_overtime"}
+    )
+    assert submitted.status_code == 200
+    assert submitted.json()["case"]["facts"] == {
+        "sector": "shop",
+        "weekly_hours": 48.0,
+        "overtime_hours_month": 12.0,
+        "claimed_amount": 15000.0,
+    }
+
+
+def test_voice_clip_is_unavailable_once_the_session_is_submitted(client, monkeypatch):
+    settings = replace(get_settings(), gemini_api_key="server-secret")
+    monkeypatch.setattr(routes, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        routes, "gemini_generate", lambda: lambda prompt, doc, mime: "{}"
+    )
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    answer_overtime_questions(client, session_id)
+    client.post(f"/api/sessions/{session_id}/submit", json={"issue_type": "unpaid_overtime"})
+
+    response = client.post(
+        f"/api/sessions/{session_id}/voice",
+        files={"file": ("clip.webm", b"audio", "audio/webm")},
+    )
+
+    assert response.status_code == 409
+    assert "already been submitted" in response.json()["detail"]
+
+
+def test_queue_returns_masked_worker_contact_details_only(client):
+    routes.store.save_case(
+        Case(
+            case_id="NS-CONTACT-1",
+            language="en",
+            issue_type="unpaid_overtime",
+            facts={"nic": "199012345678", "phone": "0771234567", "sector": "shop"},
+            verdict=Verdict(result="needs_officer"),
+            priority=Priority(score=45),
+        )
+    )
+
+    queue = client.get("/api/cases")
+
+    assert queue.status_code == 200
+    facts = queue.json()[0]["facts"]
+    assert facts["nic"] == mask_text("199012345678")
+    assert facts["phone"] == mask_text("0771234567")
+    assert "199012345678" not in queue.text
+    assert "0771234567" not in queue.text
 
 
 def test_live_token_is_short_lived_and_constrained_to_the_record_answer_tool(

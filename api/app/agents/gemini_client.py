@@ -1,7 +1,10 @@
 """Shared Gemini calls with retry and model fallback."""
 
+import json
+import re
 import time
 from collections.abc import Callable
+from typing import Any
 
 from app.config import get_settings
 
@@ -10,8 +13,24 @@ REQUEST_TIMEOUT_MS = 60_000
 
 # generate(prompt, document_bytes, mime_type) -> raw model text (JSON)
 Generate = Callable[[str, bytes, str], str]
-# generate_text(prompt) -> plain model text
+# generate_text(prompt) -> model text, either a JSON object or plain text
 GenerateText = Callable[[str], str]
+
+_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
+
+
+def parse_json_object(text: str) -> dict[str, Any] | None:
+    """Best-effort parse of a model reply into a JSON object.
+
+    Returns None when the reply is not a JSON object, so callers can fall back
+    to treating the reply as plain text. Markdown fences are tolerated.
+    """
+    candidate = _FENCE.sub(r"\1", text.strip())
+    try:
+        value = json.loads(candidate)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
 
 
 def _make_caller(json_output: bool, *, retry_transient: bool = True, fast: bool = False):
@@ -83,4 +102,14 @@ def gemini_text() -> GenerateText:
     """Prompt in, plain text out. Runs on the fast model: short rephrase
     tasks (case explanations) do not need the big model."""
     call, _ = _make_caller(json_output=False, retry_transient=False, fast=True)
+    return lambda prompt: call([prompt])
+
+
+def gemini_json() -> GenerateText:
+    """Prompt in, a JSON object out (response_mime_type is application/json).
+
+    Used for the steps that must return structured data: issue classification
+    and the worker-facing explanation. Callers still parse defensively and fall
+    back to plain text, so an injected plain-text reply keeps working."""
+    call, _ = _make_caller(json_output=True, retry_transient=False, fast=True)
     return lambda prompt: call([prompt])
