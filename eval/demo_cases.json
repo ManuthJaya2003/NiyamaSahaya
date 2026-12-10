@@ -148,6 +148,722 @@
         "desk": "contributions",
         "missing_documents": []
       }
+    },
+    {
+      "id": "demo-shop-overtime-one-hour",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 46,
+        "overtime_hours_month": 1
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 24000,
+            "ot_paid": 0,
+            "total_earnings": 26000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 150.0,
+        "gap": 150.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-two-hours-part-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 47,
+        "overtime_hours_month": 2
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 36000,
+            "ot_paid": 75,
+            "total_earnings": 39000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 450.0,
+        "gap": 375.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-five-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 48,
+        "overtime_hours_month": 5
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 48000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 1500.0,
+        "gap": 1500.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-eight-hours-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 50,
+        "overtime_hours_month": 8
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 72000,
+            "ot_paid": 3600,
+            "total_earnings": 78000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 3600.0,
+        "gap": 0.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-twelve-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 51,
+        "overtime_hours_month": 12
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 24000,
+            "ot_paid": 0,
+            "total_earnings": 27000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 1800.0,
+        "gap": 1800.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-sixteen-hours-part-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 52,
+        "overtime_hours_month": 16
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 36000,
+            "ot_paid": 450,
+            "total_earnings": 40000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 3600.0,
+        "gap": 3150.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-twenty-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 53,
+        "overtime_hours_month": 20
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 48000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 6000.0,
+        "gap": 6000.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-twenty-four-hours-part-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 54,
+        "overtime_hours_month": 24
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 72000,
+            "ot_paid": 900,
+            "total_earnings": 78000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 10800.0,
+        "gap": 9900.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-thirty-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 55,
+        "overtime_hours_month": 30
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 24000,
+            "ot_paid": 0,
+            "total_earnings": 28000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 4500.0,
+        "gap": 4500.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-thirty-six-hours-part-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 56,
+        "overtime_hours_month": 36
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 36000,
+            "ot_paid": 1800,
+            "total_earnings": 40000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 8100.0,
+        "gap": 6300.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-forty-hours-part-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 57,
+        "overtime_hours_month": 40
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 48000,
+            "ot_paid": 3000,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 12000.0,
+        "gap": 9000.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-forty-eight-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 58,
+        "overtime_hours_month": 48
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 72000,
+            "ot_paid": 0,
+            "total_earnings": 78000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 21600.0,
+        "gap": 21600.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-sixty-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 59,
+        "overtime_hours_month": 60
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 24000,
+            "ot_paid": 0,
+            "total_earnings": 28000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 9000.0,
+        "gap": 9000.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-seventy-two-hours-part-paid",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 60,
+        "overtime_hours_month": 72
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 36000,
+            "ot_paid": 2250,
+            "total_earnings": 40000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 16200.0,
+        "gap": 13950.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-eighty-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 61,
+        "overtime_hours_month": 80
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 48000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 24000.0,
+        "gap": 24000.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-ninety-six-hours",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 62,
+        "overtime_hours_month": 96
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 72000,
+            "ot_paid": 0,
+            "total_earnings": 78000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 43200.0,
+        "gap": 43200.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-zero-at-threshold",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 45,
+        "overtime_hours_month": 0
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 24000,
+            "ot_paid": 0,
+            "total_earnings": 26000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "not_supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 0.0,
+        "gap": 0.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-office-overtime-zero-below-threshold",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "office",
+        "weekly_hours": 40,
+        "overtime_hours_month": 0
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 36000,
+            "ot_paid": 0,
+            "total_earnings": 39000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "not_supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 0.0,
+        "gap": 0.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-shop-overtime-zero-exact-threshold",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "shop",
+        "weekly_hours": 45,
+        "overtime_hours_month": 0
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 48000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "not_supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+        "computed": 0.0,
+        "gap": 0.0,
+        "desk": "wages",
+        "missing_documents": ["attendance_record"]
+      }
+    },
+    {
+      "id": "demo-overtime-outside-rule-sector",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "factory",
+        "weekly_hours": 60,
+        "overtime_hours_month": 40
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "needs_officer",
+        "rule_ids": [],
+        "computed": null,
+        "desk": "wages",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-overtime-unknown-sector",
+      "issue_type": "unpaid_overtime",
+      "language": "en",
+      "facts": {
+        "sector": "estate",
+        "weekly_hours": 55,
+        "overtime_hours_month": 30
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 36000,
+            "ot_paid": 0,
+            "total_earnings": 40000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "needs_officer",
+        "rule_ids": [],
+        "computed": null,
+        "desk": "wages",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-epf-only-unpaid",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": false,
+        "etf_paid_by_employer": true
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 45000,
+            "ot_paid": 0,
+            "total_earnings": 52000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.epf.employer.rate", "demo.epf.employee.rate"],
+        "computed": 10400.0,
+        "gap": 10400.0,
+        "desk": "contributions",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-contributions-different-monthly-earnings",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": false,
+        "etf_paid_by_employer": false
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 35000,
+            "ot_paid": 0,
+            "total_earnings": 40000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": [
+          "demo.epf.employer.rate",
+          "demo.epf.employee.rate",
+          "demo.etf.employer.rate"
+        ],
+        "computed": 9200.0,
+        "gap": 9200.0,
+        "desk": "contributions",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-epf-etf-contributions-only-employer-epf-paid",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": true,
+        "etf_paid_by_employer": false
+      },
+      "evidence": [
+        {
+          "type": "payslip",
+          "fields": {
+            "basic": 55000,
+            "ot_paid": 0,
+            "total_earnings": 60000
+          },
+          "confirmed_by_user": true
+        }
+      ],
+      "expected": {
+        "verdict": "supported",
+        "rule_ids": ["demo.etf.employer.rate"],
+        "computed": 1800.0,
+        "gap": 1800.0,
+        "desk": "contributions",
+        "missing_documents": []
+      }
+    },
+    {
+      "id": "demo-contributions-no-confirmed-payslip",
+      "issue_type": "unpaid_epf_etf",
+      "language": "en",
+      "facts": {
+        "epf_paid_by_employer": false,
+        "etf_paid_by_employer": false
+      },
+      "evidence": [],
+      "expected": {
+        "verdict": "needs_officer",
+        "rule_ids": [
+          "demo.epf.employer.rate",
+          "demo.epf.employee.rate",
+          "demo.etf.employer.rate"
+        ],
+        "computed": null,
+        "desk": "contributions",
+        "missing_documents": ["payslip"]
+      }
     }
   ]
 }

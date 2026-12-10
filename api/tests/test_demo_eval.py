@@ -28,8 +28,8 @@ def test_demo_evaluation_reports_only_demo_smoke_checks():
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
     assert report["evaluation_type"] == "demo-only-smoke-checks"
-    assert report["cases_total"] == 5
-    assert report["cases_passed"] == 5
+    assert report["cases_total"] == 30
+    assert report["cases_passed"] == 30
     assert report["checks_failed"] == 0
     assert "not legal validation" in report["notice"]
 

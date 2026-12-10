@@ -83,6 +83,6 @@ npm --prefix web run build
 python eval\run_demo_eval.py
 ```
 
-The demo evaluation command checks five synthetic examples against unverified demo rules; it is not legal validation or an accuracy measure.
+The demo evaluation command checks 30 synthetic examples against unverified demo rules; it is not legal validation or an accuracy measure.
 
 For a clean-clone check, clone the branch into a new directory and follow **Run locally** and **Checks** above. The repository CI also runs API tests, Ruff, frontend tests, TypeScript checking, and a production build on pull requests and pushes to `main`.

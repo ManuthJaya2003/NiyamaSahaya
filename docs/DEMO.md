@@ -39,7 +39,7 @@ From the repository root:
 python eval\run_demo_eval.py
 ```
 
-This runs five synthetic smoke cases against the explicitly enabled demo rules. It does not call Gemini, verify legislation, evaluate voice or payslip extraction, or measure legal accuracy. Its output must not be presented as a legal evaluation.
+This runs 30 synthetic smoke cases against the explicitly enabled demo rules. It does not call Gemini, verify legislation, evaluate voice or payslip extraction, or measure legal accuracy. Its output must not be presented as a legal evaluation.
 
 ## Before any real use
 

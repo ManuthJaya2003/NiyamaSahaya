@@ -118,6 +118,54 @@ def test_api_journey_reaches_a_supported_case(client):
     assert [c["case_id"] for c in client.get("/api/cases").json()] == [result.json()["case"]["case_id"]]
 
 
+def test_api_demo_journey_returns_expected_triage_case_contract(client):
+    session = client.post(
+        "/api/sessions",
+        json={"language": "en", "consent": True, "issue_type": "unpaid_overtime"},
+    ).json()
+    session_id = session["session_id"]
+
+    for fact, value in (
+        ("weekly_hours", 48),
+        ("sector", "shop"),
+        ("overtime_hours_month", 40),
+    ):
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
+
+    payslip = client.post(
+        f"/api/sessions/{session_id}/documents",
+        data={"corrections": '{"basic": 45000, "ot_paid": 0, "total_earnings": 52000}'},
+    )
+    assert payslip.status_code == 200
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_overtime"},
+    )
+
+    assert submitted.status_code == 200
+    case = submitted.json()["case"]
+    assert case["verdict"] == {
+        "result": "supported",
+        "rule_ids": ["demo.ot.shop_office.rate"],
+    }
+    assert case["citations"] == [
+        {
+            "rule_id": "demo.ot.shop_office.rate",
+            "source_id": "DEMO RULE (not the law)",
+            "clause": "DEMO ONLY - unverified",
+            "page": None,
+        }
+    ]
+    assert case["calculation"] == {"claimed": None, "computed": 11250.0, "gap": 11250.0}
+    assert case["missing_documents"] == ["attendance_record"]
+    assert case["desk"] == "wages"
+
+
 def test_rules_endpoint_lists_demo_rules_when_enabled(client):
     rules = client.get("/api/rules/labour").json()["rules"]
     assert len(rules) == 4
