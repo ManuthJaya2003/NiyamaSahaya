@@ -339,6 +339,22 @@ def test_live_token_requires_server_model_configuration(client):
     assert "not configured" in response.json()["detail"]
 
 
+def enable_model_features(monkeypatch, generate_stub=None, text_stub=None):
+    """Turn the key-gated features on without reaching the real Gemini API.
+
+    The client fixture clears GEMINI_API_KEY, and these routes only run when a
+    key is configured, so the key is faked here. Every model call is stubbed:
+    constructing a client would otherwise read the developer's own .env and, on
+    CI, raise because no key exists there at all.
+    """
+    settings = replace(get_settings(), gemini_api_key="server-secret")
+    monkeypatch.setattr(routes, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        routes, "gemini_generate", lambda: (generate_stub or (lambda p, d, m: "{}"))
+    )
+    monkeypatch.setattr(routes, "gemini_json", lambda: (text_stub or (lambda p: "")))
+
+
 def test_voice_clip_requires_server_model_configuration(client):
     session_id = create_session(client)
 
@@ -364,8 +380,6 @@ def test_voice_clip_rejects_an_unsupported_audio_type(client):
 
 
 def test_voice_clip_returns_only_whitelisted_facts_the_flow_accepts(client, monkeypatch):
-    settings = replace(get_settings(), gemini_api_key="server-secret")
-    monkeypatch.setattr(routes, "get_settings", lambda: settings)
     seen = {}
 
     def fake_generate(prompt, document, mime_type):
@@ -385,7 +399,7 @@ def test_voice_clip_returns_only_whitelisted_facts_the_flow_accepts(client, monk
             }
         )
 
-    monkeypatch.setattr(routes, "gemini_generate", lambda: fake_generate)
+    enable_model_features(monkeypatch, generate_stub=fake_generate)
     session_id = create_session(client, issue_type="unpaid_overtime")
 
     response = client.post(
@@ -424,11 +438,7 @@ def test_voice_clip_returns_only_whitelisted_facts_the_flow_accepts(client, monk
 
 
 def test_voice_clip_is_unavailable_once_the_session_is_submitted(client, monkeypatch):
-    settings = replace(get_settings(), gemini_api_key="server-secret")
-    monkeypatch.setattr(routes, "get_settings", lambda: settings)
-    monkeypatch.setattr(
-        routes, "gemini_generate", lambda: lambda prompt, doc, mime: "{}"
-    )
+    enable_model_features(monkeypatch)
     session_id = create_session(client, issue_type="unpaid_overtime")
     answer_overtime_questions(client, session_id)
     client.post(f"/api/sessions/{session_id}/submit", json={"issue_type": "unpaid_overtime"})
