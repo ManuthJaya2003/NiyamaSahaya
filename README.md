@@ -2,6 +2,10 @@
 
 NiyamaSahaya is a demonstration prototype that helps workers prepare a labour complaint and routes submitted cases to an officer. It is not an official government service and does not provide legal advice. Use synthetic information only.
 
+## Demo video
+
+Watch the [NiyamaSahaya demo on YouTube](https://youtu.be/nPoPwvOkIk0) (about 2 minutes): worker intake in English, Sinhala, and Tamil; Gemini payslip extraction with worker confirmation; the deterministic result with rule citations; and the officer desk with masked contacts, reasoned actions, and an audit trail, plus voice input via live speech or a recorded clip.
+
 ## Architecture
 
 ```text
