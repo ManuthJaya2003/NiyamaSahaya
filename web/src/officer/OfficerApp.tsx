@@ -87,6 +87,7 @@ export default function OfficerApp({ text }: Props) {
   const summary = useMemo(() => summarizeCases(cases), [cases]);
   const selected = filteredCases.find((item) => item.case_id === selectedId);
   const invalidPriorityScore = scoreInputError || parsePriorityScore(newScore) === null;
+  const unchangedPriorityScore = selected?.priority.score === parsePriorityScore(newScore);
   const activeFilterCount = [
     search.trim() !== "",
     statusFilter !== "all",
@@ -388,8 +389,20 @@ export default function OfficerApp({ text }: Props) {
                 )}
               </label>
               <div className="action-buttons">
-                <button className="secondary-button" disabled={busy} onClick={() => void act("accept")}>{text.accept}</button>
-                <button className="secondary-button" disabled={busy} onClick={() => void act("request_documents")}>{text.requestDocs}</button>
+                <button
+                  className="secondary-button"
+                  disabled={busy || selected.status === "accepted"}
+                  onClick={() => void act("accept")}
+                >
+                  {text.accept}
+                </button>
+                <button
+                  className="secondary-button"
+                  disabled={busy || selected.status === "documents_requested"}
+                  onClick={() => void act("request_documents")}
+                >
+                  {text.requestDocs}
+                </button>
               </div>
               <label className="field">
                 <span>{text.newDesk}</span>
@@ -397,7 +410,13 @@ export default function OfficerApp({ text }: Props) {
                   {desks.map((desk) => <option value={desk} key={desk}>{text.caseDesks[desk]}</option>)}
                 </select>
               </label>
-              <button className="secondary-button" disabled={busy} onClick={() => void act("reroute")}>{text.reroute}</button>
+              <button
+                className="secondary-button"
+                disabled={busy || selected.desk === newDesk}
+                onClick={() => void act("reroute")}
+              >
+                {text.reroute}
+              </button>
               <label className="field">
                 <span>{text.newScore}</span>
                 <input
@@ -424,7 +443,13 @@ export default function OfficerApp({ text }: Props) {
                   </small>
                 )}
               </label>
-              <button className="secondary-button" disabled={busy || invalidPriorityScore} onClick={() => void act("override")}>{text.override}</button>
+              <button
+                className="secondary-button"
+                disabled={busy || invalidPriorityScore || unchangedPriorityScore}
+                onClick={() => void act("override")}
+              >
+                {text.override}
+              </button>
             </div>
           </article>
         ) : null}

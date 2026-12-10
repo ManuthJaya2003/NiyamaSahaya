@@ -343,10 +343,18 @@ def update_case(case_id: str, payload: CasePatch) -> Case:
     case = store.get_case(case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found")
+    if payload.action == "accept" and case.status == "accepted":
+        raise HTTPException(status_code=409, detail="Case is already accepted")
+    if payload.action == "request_documents" and case.status == "documents_requested":
+        raise HTTPException(status_code=409, detail="Documents have already been requested")
     if payload.action == "reroute" and payload.new_desk is None:
         raise HTTPException(status_code=422, detail="A destination desk is required to reroute")
+    if payload.action == "reroute" and payload.new_desk == case.desk:
+        raise HTTPException(status_code=409, detail="Case is already assigned to this desk")
     if payload.action == "override" and payload.new_priority_score is None:
         raise HTTPException(status_code=422, detail="A priority score is required to override")
+    if payload.action == "override" and payload.new_priority_score == case.priority.score:
+        raise HTTPException(status_code=409, detail="Priority score is already set to this value")
 
     action: OfficerAction = payload
     case.audit.append(AuditEntry(**action.model_dump(), created_at=datetime.now(UTC)))

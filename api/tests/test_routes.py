@@ -512,21 +512,89 @@ def test_officer_actions_require_reason_and_required_values(client):
         f"/api/cases/{case_id}",
         json={"action": "accept", "reason": ""},
     )
+    whitespace_reason = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "accept", "reason": "   "},
+    )
     missing_desk = client.patch(
         f"/api/cases/{case_id}",
         json={"action": "reroute", "reason": "Send to wages"},
     )
+    same_desk = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "reroute", "reason": "Keep in wages", "new_desk": "wages"},
+    )
+    same_score = client.patch(
+        f"/api/cases/{case_id}",
+        json={
+            "action": "override",
+            "reason": "Keep current priority",
+            "new_priority_score": case_response.json()["case"]["priority"]["score"],
+        },
+    )
     updated = client.patch(
         f"/api/cases/{case_id}",
-        json={"action": "reroute", "reason": "Send to wages", "new_desk": "wages"},
+        json={
+            "action": "reroute",
+            "reason": "Send to contributions",
+            "new_desk": "contributions",
+        },
     )
 
     assert missing_reason.status_code == 422
+    assert whitespace_reason.status_code == 422
     assert missing_desk.status_code == 422
+    assert same_desk.status_code == 409
+    assert same_score.status_code == 409
     assert updated.status_code == 200
-    assert updated.json()["desk"] == "wages"
+    assert updated.json()["desk"] == "contributions"
     assert updated.json()["status"] == "rerouted"
-    assert updated.json()["audit"][0]["reason"] == "Send to wages"
+    assert updated.json()["audit"][0]["reason"] == "Send to contributions"
+
+
+def test_officer_actions_prevent_duplicate_current_status(client):
+    session_id = create_session(client, issue_type="unpaid_overtime")
+    answer_overtime_questions(client, session_id)
+    case_response = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_overtime"},
+    )
+    case_id = case_response.json()["case"]["case_id"]
+
+    accepted = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "accept", "reason": "Begin officer review"},
+    )
+    duplicate_accept = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "accept", "reason": "Duplicate accept"},
+    )
+    documents_requested = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "request_documents", "reason": "Request attendance record"},
+    )
+    duplicate_request = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "request_documents", "reason": "Request same documents again"},
+    )
+    accepted_after_request = client.patch(
+        f"/api/cases/{case_id}",
+        json={"action": "accept", "reason": "Continue after document follow-up"},
+    )
+
+    assert accepted.status_code == 200
+    assert accepted.json()["status"] == "accepted"
+    assert duplicate_accept.status_code == 409
+    assert documents_requested.status_code == 200
+    assert documents_requested.json()["status"] == "documents_requested"
+    assert duplicate_request.status_code == 409
+    assert accepted_after_request.status_code == 200
+    assert accepted_after_request.json()["status"] == "accepted"
+    assert [entry["action"] for entry in accepted_after_request.json()["audit"]] == [
+        "accept",
+        "request_documents",
+        "accept",
+    ]
 
 
 @pytest.mark.parametrize("value", ["NaN", "Infinity"])

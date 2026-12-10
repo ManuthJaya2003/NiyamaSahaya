@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Language = Literal["en", "si", "ta"]
 IssueType = Literal["unpaid_epf_etf", "unpaid_overtime", "wrongful_termination", "unknown"]
@@ -48,6 +48,14 @@ class OfficerAction(BaseModel):
     reason: str = Field(min_length=1)
     new_desk: Desk | None = None
     new_priority_score: int | None = Field(default=None, ge=0, le=100)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_must_not_be_blank(cls, value: str) -> str:
+        reason = value.strip()
+        if not reason:
+            raise ValueError("Reason cannot be blank")
+        return reason
 
 
 class AuditEntry(OfficerAction):
