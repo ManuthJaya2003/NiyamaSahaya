@@ -1,6 +1,7 @@
 # Clean-clone validation
 
-Validation date: 2026-12-10  
+Validation date: 2026-12-10
+
 Source commit: `5d5470b2c09f499d268657f7284d86ecb6abb297`
 
 The checks below were run from a fresh local clone of the source commit with a new
