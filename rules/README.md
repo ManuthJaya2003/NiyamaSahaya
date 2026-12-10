@@ -2,7 +2,8 @@
 
 - `sources/` source PDFs and links the rules are drawn from; see [`sources/README.md`](sources/README.md) for the source ID index.
 - `drafts/` rules drafted by a person or by `scripts/compile_rules.py`. Never loaded by the engine.
-- `packs/<pack>/` approved rules only. The engine loads from here.
+- `packs/<pack>/` reviewed rules only. The engine loads from here when demo mode is off.
+- When demo mode is on, the engine loads `demo/<pack>/` instead; it never combines demo and reviewed rules.
 
 ## Approving a rule
 1. Find the clause in the source Act or circular.

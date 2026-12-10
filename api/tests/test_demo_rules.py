@@ -31,7 +31,9 @@ EPF = {"epf_employer", "epf_employee", "etf_employer"}
 
 
 def test_demo_rules_are_off_by_default():
-    assert load_pack("labour") == []
+    rules = load_pack("labour")
+    assert len(rules) == 4
+    assert all(not rule.id.startswith("demo.") for rule in rules)
 
 
 def test_demo_rules_load_when_asked_and_are_labelled():
@@ -45,9 +47,9 @@ def test_demo_rules_load_when_asked_and_are_labelled():
 
 def test_env_switch_turns_demo_rules_on(monkeypatch):
     monkeypatch.setenv("DEMO_RULES", "1")
-    assert len(load_pack("labour")) == 4
+    assert all(rule.id.startswith("demo.") for rule in load_pack("labour"))
     monkeypatch.setenv("DEMO_RULES", "0")
-    assert load_pack("labour") == []
+    assert all(not rule.id.startswith("demo.") for rule in load_pack("labour"))
 
 
 def test_epf_etf_supported_with_computed_amount():
@@ -169,3 +171,95 @@ def test_api_demo_journey_returns_expected_triage_case_contract(client):
 def test_rules_endpoint_lists_demo_rules_when_enabled(client):
     rules = client.get("/api/rules/labour").json()["rules"]
     assert len(rules) == 4
+
+
+def test_api_approved_pack_journey_returns_reviewed_rule_result(client, monkeypatch):
+    monkeypatch.setenv("DEMO_RULES", "0")
+    created = client.post(
+        "/api/sessions",
+        json={"language": "en", "consent": True, "issue_type": "unpaid_overtime"},
+    ).json()
+    session_id = created["session_id"]
+
+    assert created["next_question"]["fact"] == "weekly_hours"
+    for fact, value in (
+        ("weekly_hours", 48),
+        ("sector", "shop"),
+        ("overtime_hours_month", 40),
+    ):
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
+
+    confirmed_payslip = client.post(
+        f"/api/sessions/{session_id}/documents",
+        data={"corrections": '{"basic": 45000, "ot_paid": 0, "total_earnings": 52000}'},
+    )
+    assert confirmed_payslip.status_code == 200
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_overtime"},
+    )
+
+    assert submitted.status_code == 200
+    case = submitted.json()["case"]
+    assert case["verdict"] == {
+        "result": "supported",
+        "rule_ids": ["ot.shop_office.rate"],
+    }
+    assert case["citations"] == [
+        {
+            "rule_id": "ot.shop_office.rate",
+            "source_id": "shop-office-act",
+            "clause": "Shop and Office Employees Regulations, 1954, regs. 6-9; especially regs. 7, 8(b), and 9(2)",
+            "page": 192,
+        }
+    ]
+    assert case["calculation"] == {"claimed": None, "computed": 11250.0, "gap": 11250.0}
+
+
+def test_api_approved_contribution_pack_computes_reviewed_amount(client, monkeypatch):
+    monkeypatch.setenv("DEMO_RULES", "0")
+    created = client.post(
+        "/api/sessions",
+        json={"language": "en", "consent": True, "issue_type": "unpaid_epf_etf"},
+    ).json()
+    session_id = created["session_id"]
+
+    for fact, value in (
+        ("epf_paid_by_employer", False),
+        ("etf_paid_by_employer", False),
+        ("months_unpaid", 3),
+    ):
+        response = client.post(
+            f"/api/sessions/{session_id}/answers",
+            json={"fact": fact, "value": value},
+        )
+        assert response.status_code == 200
+
+    confirmed_payslip = client.post(
+        f"/api/sessions/{session_id}/documents",
+        data={"corrections": '{"total_earnings": 52000}'},
+    )
+    assert confirmed_payslip.status_code == 200
+
+    submitted = client.post(
+        f"/api/sessions/{session_id}/submit",
+        json={"issue_type": "unpaid_epf_etf"},
+    )
+
+    assert submitted.status_code == 200
+    case = submitted.json()["case"]
+    assert case["verdict"] == {
+        "result": "supported",
+        "rule_ids": [
+            "epf.employer.rate",
+            "epf.employee.rate",
+            "etf.employer.rate",
+        ],
+    }
+    assert case["calculation"] == {"claimed": None, "computed": 11960.0, "gap": 11960.0}
+    assert case["desk"] == "contributions"

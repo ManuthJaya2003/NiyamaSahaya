@@ -1,9 +1,9 @@
-"""Load rule packs from disk. Only approved rules are ever returned.
+"""Load approved rule packs from disk.
 
 Demo rules live in rules/demo/<pack>/ and load only when DEMO_RULES=1 (or when
 include_demo=True is passed). They exist so the prototype can show a full flow
-before real rules are verified. They are labelled "DEMO" in their citation and
-are not law.
+without mixing demo and reviewed rules. They are labelled "DEMO" in their
+citations and are not law.
 """
 
 import json
@@ -34,7 +34,6 @@ def load_pack(
     pack: str, rules_dir: Path = RULES_DIR, include_demo: bool | None = None
 ) -> list[Rule]:
     global _warned
-    rules = _read_approved(rules_dir / "packs" / pack)
     if include_demo is None:
         include_demo = demo_rules_enabled()
     if include_demo:
@@ -43,8 +42,8 @@ def load_pack(
             if not _warned:
                 logger.warning("DEMO_RULES is on: loading demo rules that are NOT the law")
                 _warned = True
-            rules.extend(_read_approved(demo_dir))
-    return rules
+            return _read_approved(demo_dir)
+    return _read_approved(rules_dir / "packs" / pack)
 
 
 def load_drafts(pack: str, rules_dir: Path = RULES_DIR) -> RulePack:

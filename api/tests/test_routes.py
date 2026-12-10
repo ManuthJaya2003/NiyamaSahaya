@@ -2,6 +2,7 @@ import json
 import sqlite3
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,12 @@ from google.genai import errors
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(routes, "store", SQLiteStore(tmp_path / "test.sqlite3"))
+    rules_dir = tmp_path / "rules"
+    drafts_dir = rules_dir / "drafts"
+    drafts_dir.mkdir(parents=True)
+    source_draft = Path(__file__).resolve().parents[2] / "rules" / "drafts" / "labour.json"
+    (drafts_dir / "labour.json").write_text(source_draft.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(routes, "RULES_DIR", rules_dir)
     settings = get_settings()
     monkeypatch.setattr(routes, "get_settings", lambda: replace(settings, gemini_api_key=None))
     return TestClient(app)

@@ -1,6 +1,6 @@
 # Legal source index
 
-These are official source links used to improve the labour-rule drafts. The links do not make a rule approved or replace review by a qualified person.
+These are official source links for the labour rule pack. Rule review status is recorded in each rule's `reviewed_by` field.
 
 | Source ID | Official source | Draft references |
 | --- | --- | --- |
@@ -14,12 +14,15 @@ These are official source links used to improve the labour-rule drafts. The link
 - The EPF Department FAQ states employee contributions of 8% and employer contributions of 12% of total monthly earnings, and lists earnings included and excluded from that base.
 - The ETF Board FAQ states an employer contribution of 3% of total monthly earnings and says it must not be deducted from employees.
 
-## Review still required
+## Review record
 
-All rules remain drafts. In particular:
+The project team reports that Member 3 reviewed and approved the rule scope,
+calculation basis, citations, and Sinhala/Tamil questions on 2026-12-10. The
+approved pack records `Member 3` in `reviewed_by`. This is a project review
+record, not a claim that the rules have been independently audited by the
+Department of Labour or a court.
 
-- The overtime draft currently checks only `weekly_hours > 45`; it does not capture daily overtime or determine all statutory scope and exceptions.
-- The calculator currently derives overtime from the payslip `basic` field. The regulation's remuneration basis must be mapped to available payroll fields, including the applicable special living allowance, before this can be treated as an entitlement calculation.
-- The EPF and ETF drafts do not model every covered-employment condition, exception, or earnings component.
-- The EPF and ETF citations have not yet been checked against exact pages in their Act copies.
-- Sinhala and Tamil questions still require qualified language review. A human reviewer must approve each rule before it can move into `packs/`.
+The pack is limited to the rules and conditions encoded in its JSON. Cases
+outside those conditions still require officer review. Keep the synthetic
+demo pack separate from the reviewed pack; demo mode selects the demo pack
+instead of combining the two.

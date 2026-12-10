@@ -26,9 +26,9 @@ Worker / officer browser (React + Vite PWA)
 
 ### Rules and demo mode
 
-The loader reads approved rules from `rules/packs`. Draft rules are not used for decisions. The repository currently includes a draft pack and an explicitly labelled demo pack, but no verified legal rule pack.
+With demo mode off, the loader reads reviewed rules from `rules/packs`. Draft rules are not used for decisions. The labour pack records Member 3's review; see [the source and review notes](rules/sources/README.md). This project review is not an official government or independent legal certification.
 
-Demo rules are disabled by default. To load the unverified rules in `rules/demo`, set `DEMO_RULES=1` in `.env` and restart the API. Demo results and citations are not law and must never be used to assess a real complaint. Leave this setting at `0` for normal operation.
+Demo rules are disabled by default. To use the explicitly unverified rules in `rules/demo` instead of the reviewed pack, set `DEMO_RULES=1` in `.env` and restart the API. Demo results and citations are not law and must never be used to assess a real complaint. Leave this setting at `0` to use the reviewed pack.
 
 ### Important demo limitations
 
