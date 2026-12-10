@@ -1,0 +1,443 @@
+[
+  {
+    "id": "cmp-001",
+    "issue_type": "unpaid_overtime",
+    "language": "en",
+    "text": "I work 48 hours a week at a clothing shop and did 40 hours of overtime last month, but none of the overtime appears on my payslip.",
+    "facts": {
+      "sector": "shop",
+      "weekly_hours": 48,
+      "overtime_hours_month": 40
+    },
+    "contact": {
+      "nic": "923456718V",
+      "phone": "0712345678"
+    }
+  },
+  {
+    "id": "cmp-002",
+    "issue_type": "unpaid_overtime",
+    "language": "en",
+    "text": "The supermarket makes me stay two hours after every shift; those extra hours are never paid as overtime.",
+    "facts": {
+      "sector": "shop",
+      "weekly_hours": 54,
+      "overtime_hours_month": 24
+    },
+    "contact": {
+      "nic": "871234562X",
+      "phone": "0771234569"
+    }
+  },
+  {
+    "id": "cmp-003",
+    "issue_type": "unpaid_overtime",
+    "language": "si",
+    "text": "සතියකට පැය 55ක් වැඩ කරන අතර, මාසයකට පැය 30ක අමතර වැඩ සඳහා කිසිදු ගෙවීමක් නොලැබුණි.",
+    "facts": {
+      "sector": "garment",
+      "weekly_hours": 55,
+      "overtime_hours_month": 30
+    },
+    "contact": {
+      "nic": "950123471V",
+      "phone": "0761234570"
+    }
+  },
+  {
+    "id": "cmp-004",
+    "issue_type": "unpaid_overtime",
+    "language": "en",
+    "text": "My roster says 50 hours a week and I worked 60 hours of overtime this quarter, but the company paid nothing extra.",
+    "facts": {
+      "sector": "office",
+      "weekly_hours": 50,
+      "overtime_hours_month": 60,
+      "claimed_amount": 18000
+    },
+    "contact": {
+      "nic": "801234598X",
+      "phone": "0712345681"
+    }
+  },
+  {
+    "id": "cmp-005",
+    "issue_type": "unpaid_overtime",
+    "language": "ta",
+    "text": "வாரத்திற்கு 50 மணிநேரம் வேலை செய்கிறேன், கூடுதல் நேர வேலைக்கு எந்த ஊதியமும் பணியமர்த்துநர் தரவில்லை.",
+    "facts": {
+      "sector": "office",
+      "weekly_hours": 50,
+      "overtime_hours_month": 30
+    },
+    "contact": {
+      "nic": "912345673V",
+      "phone": "0751234572"
+    }
+  },
+  {
+    "id": "cmp-006",
+    "issue_type": "unpaid_overtime",
+    "language": "en",
+    "text": "I am paid for my normal hours but the twelve hours of overtime I do each week go unpaid.",
+    "facts": {
+      "sector": "retail",
+      "weekly_hours": 48,
+      "overtime_hours_month": 12
+    },
+    "contact": {
+      "nic": "782345619X",
+      "phone": "0721234573"
+    }
+  },
+  {
+    "id": "cmp-007",
+    "issue_type": "unpaid_overtime",
+    "language": "en",
+    "text": "Every month I work about 25 hours of overtime at the warehouse and my employer refuses to pay the overtime rate.",
+    "facts": {
+      "sector": "warehouse",
+      "weekly_hours": 52,
+      "overtime_hours_month": 25,
+      "claimed_amount": 9500
+    },
+    "contact": {
+      "nic": "960231457V",
+      "phone": "0781234574"
+    }
+  },
+  {
+    "id": "cmp-008",
+    "issue_type": "unpaid_overtime",
+    "language": "si",
+    "text": "ඔන්ලයින් සාප්පුවේ රාත්‍රී සේවාවට අමතර පැය ගණනක් වැඩ කළත් ඒ සඳහා විශේෂ ගෙවීමක් ලැබුණේ නැහැ.",
+    "facts": {
+      "sector": "hotel",
+      "weekly_hours": 56,
+      "overtime_hours_month": 20
+    },
+    "contact": {
+      "nic": "841123654X",
+      "phone": "0741234575"
+    }
+  },
+  {
+    "id": "cmp-009",
+    "issue_type": "unpaid_overtime",
+    "language": "en",
+    "text": "I regularly work beyond my contracted 45 hours a week and the overtime I put in is still unpaid.",
+    "facts": {
+      "sector": "shop",
+      "weekly_hours": 47,
+      "overtime_hours_month": 8
+    },
+    "contact": {
+      "nic": "199812345678",
+      "phone": "0712345679"
+    }
+  },
+  {
+    "id": "cmp-010",
+    "issue_type": "unpaid_overtime",
+    "language": "ta",
+    "text": "ஒவ்வொரு மாதமும் 30 மணிநேர கூடுதல் வேலை செய்கிறேன், ஆனால் அதற்கான ஊதியம் வழங்கப்படவில்லை.",
+    "facts": {
+      "sector": "factory",
+      "weekly_hours": 49,
+      "overtime_hours_month": 30
+    },
+    "contact": {
+      "nic": "200112345671",
+      "phone": "0771234580"
+    }
+  },
+  {
+    "id": "cmp-011",
+    "issue_type": "unpaid_epf_etf",
+    "language": "en",
+    "text": "My employer has not remitted my EPF contributions for the last four months and nothing shows in my fund statement.",
+    "facts": {
+      "epf_paid_by_employer": false,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 4,
+      "claimed_amount": 21600
+    },
+    "contact": {
+      "nic": "199012345672",
+      "phone": "0712345690"
+    }
+  },
+  {
+    "id": "cmp-012",
+    "issue_type": "unpaid_epf_etf",
+    "language": "en",
+    "text": "The ETF that should be paid by my company has not been credited to my account for over a year.",
+    "facts": {
+      "epf_paid_by_employer": true,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 12
+    },
+    "contact": {
+      "nic": "198712345673",
+      "phone": "0771234591"
+    }
+  },
+  {
+    "id": "cmp-013",
+    "issue_type": "unpaid_epf_etf",
+    "language": "si",
+    "text": "මාස හයක සිට සේවායෝජකයාගේ EPF දායකත්වය මගේ අරමුදලට බැරවී නැත.",
+    "facts": {
+      "epf_paid_by_employer": false,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 6
+    },
+    "contact": {
+      "nic": "199512345674",
+      "phone": "+94 712345601"
+    }
+  },
+  {
+    "id": "cmp-014",
+    "issue_type": "unpaid_epf_etf",
+    "language": "en",
+    "text": "Payslips show deductions from my salary but the matching EPF employer contributions were never paid to the fund.",
+    "facts": {
+      "epf_paid_by_employer": false,
+      "etf_paid_by_employer": true,
+      "months_unpaid": 3,
+      "claimed_amount": 14400
+    },
+    "contact": {
+      "nic": "200312345675",
+      "phone": "+94 771234567"
+    }
+  },
+  {
+    "id": "cmp-015",
+    "issue_type": "unpaid_epf_etf",
+    "language": "ta",
+    "text": "என் சம்பளத்திலிருந்து EPF பிடித்தம் செய்யப்படுகிறது, ஆனால் முதலாளி தன் பங்கை செலுத்தவில்லை.",
+    "facts": {
+      "epf_paid_by_employer": false,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 5
+    },
+    "contact": {
+      "nic": "199212345676",
+      "phone": "+94 761234568"
+    }
+  },
+  {
+    "id": "cmp-016",
+    "issue_type": "unpaid_epf_etf",
+    "language": "en",
+    "text": "Neither my EPF nor my ETF contributions have been paid by the company since I joined.",
+    "facts": {
+      "epf_paid_by_employer": false,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 9,
+      "claimed_amount": 32400
+    },
+    "contact": {
+      "nic": "198412345677",
+      "phone": "+94 712345699"
+    }
+  },
+  {
+    "id": "cmp-017",
+    "issue_type": "unpaid_epf_etf",
+    "language": "ta",
+    "text": "கடந்த மூன்று மாதங்களாக என் ETF பங்களிப்பு வங்கிக் கணக்கில் வரவில்லை.",
+    "facts": {
+      "epf_paid_by_employer": true,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 3
+    },
+    "contact": {
+      "nic": "931114526V",
+      "phone": "+94 751234561"
+    }
+  },
+  {
+    "id": "cmp-018",
+    "issue_type": "unpaid_epf_etf",
+    "language": "en",
+    "text": "I checked my EPF account and my employer has stopped paying contributions since March this year.",
+    "facts": {
+      "epf_paid_by_employer": false,
+      "etf_paid_by_employer": false,
+      "months_unpaid": 7
+    },
+    "contact": {
+      "nic": "891223741X",
+      "phone": "+94 721234562"
+    }
+  },
+  {
+    "id": "cmp-019",
+    "issue_type": "wrongful_termination",
+    "language": "en",
+    "text": "I was dismissed from my job last week without any written notice or a valid reason.",
+    "facts": {
+      "sector": "office",
+      "claimed_amount": 250000
+    },
+    "contact": {
+      "nic": "199912345678",
+      "phone": "+94 781234563"
+    }
+  },
+  {
+    "id": "cmp-020",
+    "issue_type": "wrongful_termination",
+    "language": "en",
+    "text": "The company terminated me after I complained about my working conditions, and I believe the dismissal was unfair.",
+    "facts": {
+      "sector": "shop",
+      "claimed_amount": 180000
+    },
+    "contact": {
+      "nic": "197512345679",
+      "phone": "+94 741234564"
+    }
+  },
+  {
+    "id": "cmp-021",
+    "issue_type": "wrongful_termination",
+    "language": "si",
+    "text": "රැකියාවෙන් පිටත් කිරීමට පෙර මට කිසිදු ලිඛිත දැනුම්දීමක් නොලැබුණි.",
+    "facts": {
+      "sector": "garment",
+      "months_unpaid": 2,
+      "claimed_amount": 95000
+    },
+    "contact": {
+      "nic": "198612345680",
+      "phone": "+94 712345665"
+    }
+  },
+  {
+    "id": "cmp-022",
+    "issue_type": "wrongful_termination",
+    "language": "ta",
+    "text": "எந்த காரணமும் இல்லாமல் என்னை வேலையிலிருந்து நீக்கினார்கள், அறிவிப்பும் தரவில்லை.",
+    "facts": {
+      "sector": "factory",
+      "claimed_amount": 300000
+    },
+    "contact": {
+      "nic": "199312345681",
+      "phone": "+94 771234566"
+    }
+  },
+  {
+    "id": "cmp-023",
+    "issue_type": "wrongful_termination",
+    "language": "en",
+    "text": "After seven years of service I was sacked the day I went on sick leave, which feels like wrongful termination.",
+    "facts": {
+      "sector": "office",
+      "claimed_amount": 420000
+    },
+    "contact": {
+      "nic": "200012345682",
+      "phone": "+94 761234567"
+    }
+  },
+  {
+    "id": "cmp-024",
+    "issue_type": "wrongful_termination",
+    "language": "si",
+    "text": "සේවයෙන් පිටත් කිරීමෙන් පසු මට කිසිදු වන්දියක් ලබා දුන්නේ නැහැ.",
+    "facts": {
+      "sector": "tea",
+      "months_unpaid": 1,
+      "claimed_amount": 75000
+    },
+    "contact": {
+      "nic": "198912345683",
+      "phone": "+94 712345670"
+    }
+  },
+  {
+    "id": "cmp-025",
+    "issue_type": "wrongful_termination",
+    "language": "ta",
+    "text": "பணிநீக்கம் செய்யப்பட்டதற்கு என்ன காரணம் என்று முதலாளி கூறவில்லை.",
+    "facts": {
+      "sector": "hotel",
+      "claimed_amount": 210000
+    },
+    "contact": {
+      "nic": "199612345684",
+      "phone": "0751234588"
+    }
+  },
+  {
+    "id": "cmp-026",
+    "issue_type": "wrongful_termination",
+    "language": "en",
+    "text": "My contract ended abruptly when I reported a safety problem to my supervisor — I was fired the same day.",
+    "facts": {
+      "sector": "warehouse",
+      "claimed_amount": 150000
+    },
+    "contact": {
+      "nic": "198212345685",
+      "phone": "0721234599"
+    }
+  },
+  {
+    "id": "cmp-027",
+    "issue_type": "unknown",
+    "language": "en",
+    "text": "My last payment was different from what I expected and I do not understand why.",
+    "facts": {
+      "sector": "shop"
+    },
+    "contact": {
+      "nic": "970556123V",
+      "phone": "0781234510"
+    }
+  },
+  {
+    "id": "cmp-028",
+    "issue_type": "unknown",
+    "language": "si",
+    "text": "මගේ සේවා ගිවිසුම පිළිබඳ මට පැහැදිලි අවබෝධයක් නැත.",
+    "facts": {
+      "sector": "office"
+    },
+    "contact": {
+      "nic": "850447291X",
+      "phone": "0741234521"
+    }
+  },
+  {
+    "id": "cmp-029",
+    "issue_type": "unknown",
+    "language": "en",
+    "text": "I want to ask a general question about how the system handles my case.",
+    "facts": {
+      "sector": "factory"
+    },
+    "contact": {
+      "nic": "990123745V",
+      "phone": "0712345632"
+    }
+  },
+  {
+    "id": "cmp-030",
+    "issue_type": "unknown",
+    "language": "ta",
+    "text": "என் விவகாரம் பற்றி பொதுவான தகவல் ஒன்றை அறிய விரும்புகிறேன்.",
+    "facts": {
+      "sector": "hotel"
+    },
+    "contact": {
+      "nic": "761234589X",
+      "phone": "0771234543"
+    }
+  }
+]

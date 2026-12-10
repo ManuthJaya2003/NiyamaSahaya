@@ -1,0 +1,1811 @@
+{
+  "evaluation_type": "demo-only-smoke-checks",
+  "notice": "These checks only verify consistency with unverified demo rules. They are not legal validation or evidence of real-world accuracy.",
+  "ruleset": "rules/demo/labour/demo.json",
+  "cases_total": 30,
+  "cases_passed": 30,
+  "cases_failed": 0,
+  "checks_passed": 204,
+  "checks_failed": 0,
+  "metrics": {
+    "verdict_accuracy": {
+      "value": 1.0,
+      "method": "share of cases whose triage verdict equals expected.verdict",
+      "correct": 30,
+      "total": 30
+    },
+    "clause_accuracy": {
+      "value": 1.0,
+      "method": "share of cases whose citation clauses (sorted, deduplicated, read from case.citations) equal expected.clause, authored from the DEMO rule pack citation for the expected rule_ids",
+      "correct": 30,
+      "total": 30
+    },
+    "issue_accuracy": {
+      "value": 0.3,
+      "method": "share of cases where the classified complaint issue type equals the case's issue_type; ran classify_issue with the Gemini model (GEMINI_API_KEY is set; not deterministic offline)",
+      "correct": 9,
+      "total": 30
+    },
+    "desk_accuracy": {
+      "value": 1.0,
+      "method": "share of cases whose desk equals expected.desk",
+      "correct": 30,
+      "total": 30
+    },
+    "payslip_field_accuracy": {
+      "value": 1.0,
+      "method": "engine-consumed payslip fields vs confirmed evidence (model extraction accuracy is not measured offline); a field counts only when the engine's evidence carries a non-null value equal to the fixture's confirmed value",
+      "fields_matched": 46,
+      "fields_checked": 46,
+      "cases_with_confirmed_payslip": 29
+    },
+    "voice_facts_captured": {
+      "value": 1.0,
+      "method": "record_answer replay from an empty dict accepted 83/83 whitelisted facts and rejected 90/90 non-whitelisted intrusions (nic, phone, name) with AnswerError",
+      "facts_accepted": 83,
+      "facts_attempted": 83,
+      "intrusions_rejected": 90,
+      "intrusions_attempted": 90
+    },
+    "minutes_per_case": {
+      "value": 3e-06,
+      "method": "mean of the per-case duration_ms collected around run_triage, converted to minutes and rounded to 6 decimal places (these cases run in sub-millisecond time, so 4 dp would report 0); median and total in sibling keys",
+      "median_minutes": 3e-06,
+      "total_minutes": 0.000102
+    }
+  },
+  "results": [
+    {
+      "id": "demo-shop-overtime-supported",
+      "passed": true,
+      "duration_ms": 0.351,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 11250.0,
+          "actual": 11250.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 11250.0,
+          "actual": 11250.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-factory-overtime-needs-officer",
+      "passed": true,
+      "duration_ms": 0.156,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "needs_officer",
+          "actual": "needs_officer"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        }
+      ]
+    },
+    {
+      "id": "demo-unpaid-epf-etf",
+      "passed": true,
+      "duration_ms": 0.236,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ],
+          "actual": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 11960.0,
+          "actual": 11960.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 11960.0,
+          "actual": 11960.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-only-etf-unpaid",
+      "passed": true,
+      "duration_ms": 0.186,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.etf.employer.rate"
+          ],
+          "actual": [
+            "demo.etf.employer.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 1560.0,
+          "actual": 1560.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 1560.0,
+          "actual": 1560.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-contributions-paid",
+      "passed": true,
+      "duration_ms": 0.278,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "not_supported",
+          "actual": "not_supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ],
+          "actual": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ]
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-one-hour",
+      "passed": true,
+      "duration_ms": 0.183,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 150.0,
+          "actual": 150.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 150.0,
+          "actual": 150.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-two-hours-part-paid",
+      "passed": true,
+      "duration_ms": 0.227,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 450.0,
+          "actual": 450.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 375.0,
+          "actual": 375.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-five-hours",
+      "passed": true,
+      "duration_ms": 0.176,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 1500.0,
+          "actual": 1500.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 1500.0,
+          "actual": 1500.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-eight-hours-paid",
+      "passed": true,
+      "duration_ms": 0.167,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 3600.0,
+          "actual": 3600.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-twelve-hours",
+      "passed": true,
+      "duration_ms": 0.172,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 1800.0,
+          "actual": 1800.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 1800.0,
+          "actual": 1800.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-sixteen-hours-part-paid",
+      "passed": true,
+      "duration_ms": 0.193,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 3600.0,
+          "actual": 3600.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 3150.0,
+          "actual": 3150.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-twenty-hours",
+      "passed": true,
+      "duration_ms": 0.184,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 6000.0,
+          "actual": 6000.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 6000.0,
+          "actual": 6000.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-twenty-four-hours-part-paid",
+      "passed": true,
+      "duration_ms": 0.21,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 10800.0,
+          "actual": 10800.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 9900.0,
+          "actual": 9900.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-thirty-hours",
+      "passed": true,
+      "duration_ms": 0.184,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 4500.0,
+          "actual": 4500.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 4500.0,
+          "actual": 4500.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-thirty-six-hours-part-paid",
+      "passed": true,
+      "duration_ms": 0.216,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 8100.0,
+          "actual": 8100.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 6300.0,
+          "actual": 6300.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-forty-hours-part-paid",
+      "passed": true,
+      "duration_ms": 0.269,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 12000.0,
+          "actual": 12000.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 9000.0,
+          "actual": 9000.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-forty-eight-hours",
+      "passed": true,
+      "duration_ms": 0.212,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 21600.0,
+          "actual": 21600.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 21600.0,
+          "actual": 21600.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-sixty-hours",
+      "passed": true,
+      "duration_ms": 0.289,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 9000.0,
+          "actual": 9000.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 9000.0,
+          "actual": 9000.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-seventy-two-hours-part-paid",
+      "passed": true,
+      "duration_ms": 0.191,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 16200.0,
+          "actual": 16200.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 13950.0,
+          "actual": 13950.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-eighty-hours",
+      "passed": true,
+      "duration_ms": 0.188,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 24000.0,
+          "actual": 24000.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 24000.0,
+          "actual": 24000.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-ninety-six-hours",
+      "passed": true,
+      "duration_ms": 0.187,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 43200.0,
+          "actual": 43200.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 43200.0,
+          "actual": 43200.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-zero-at-threshold",
+      "passed": true,
+      "duration_ms": 0.185,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "not_supported",
+          "actual": "not_supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-office-overtime-zero-below-threshold",
+      "passed": true,
+      "duration_ms": 0.184,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "not_supported",
+          "actual": "not_supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-shop-overtime-zero-exact-threshold",
+      "passed": true,
+      "duration_ms": 0.203,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "not_supported",
+          "actual": "not_supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.ot.shop_office.rate"
+          ],
+          "actual": [
+            "demo.ot.shop_office.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 0.0,
+          "actual": 0.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "attendance_record"
+          ],
+          "actual": [
+            "attendance_record"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-overtime-outside-rule-sector",
+      "passed": true,
+      "duration_ms": 0.145,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "needs_officer",
+          "actual": "needs_officer"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        }
+      ]
+    },
+    {
+      "id": "demo-overtime-unknown-sector",
+      "passed": true,
+      "duration_ms": 0.139,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "needs_officer",
+          "actual": "needs_officer"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "wages",
+          "actual": "wages"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        }
+      ]
+    },
+    {
+      "id": "demo-epf-only-unpaid",
+      "passed": true,
+      "duration_ms": 0.197,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate"
+          ],
+          "actual": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 10400.0,
+          "actual": 10400.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 10400.0,
+          "actual": 10400.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-contributions-different-monthly-earnings",
+      "passed": true,
+      "duration_ms": 0.202,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ],
+          "actual": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 9200.0,
+          "actual": 9200.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 9200.0,
+          "actual": 9200.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-epf-etf-contributions-only-employer-epf-paid",
+      "passed": true,
+      "duration_ms": 0.187,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "supported",
+          "actual": "supported"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.etf.employer.rate"
+          ],
+          "actual": [
+            "demo.etf.employer.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": 1800.0,
+          "actual": 1800.0
+        },
+        {
+          "field": "gap",
+          "passed": true,
+          "expected": 1800.0,
+          "actual": 1800.0
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-contributions-no-confirmed-payslip",
+      "passed": true,
+      "duration_ms": 0.218,
+      "checks": [
+        {
+          "field": "verdict",
+          "passed": true,
+          "expected": "needs_officer",
+          "actual": "needs_officer"
+        },
+        {
+          "field": "rule_ids",
+          "passed": true,
+          "expected": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ],
+          "actual": [
+            "demo.epf.employer.rate",
+            "demo.epf.employee.rate",
+            "demo.etf.employer.rate"
+          ]
+        },
+        {
+          "field": "computed",
+          "passed": true,
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "desk",
+          "passed": true,
+          "expected": "contributions",
+          "actual": "contributions"
+        },
+        {
+          "field": "missing_documents",
+          "passed": true,
+          "expected": [
+            "payslip"
+          ],
+          "actual": [
+            "payslip"
+          ]
+        },
+        {
+          "field": "clause",
+          "passed": true,
+          "expected": [
+            "DEMO ONLY - unverified"
+          ],
+          "actual": [
+            "DEMO ONLY - unverified"
+          ]
+        }
+      ]
+    }
+  ]
+}

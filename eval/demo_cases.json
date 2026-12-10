@@ -22,13 +22,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I work 48 hours a week at a clothing shop and did 40 hours of overtime last month, but none of the overtime appears on my payslip.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 11250.0,
         "gap": 11250.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -51,12 +59,14 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "The factory makes me stay two hours after every shift; those extra hours are never paid as overtime.",
       "expected": {
         "verdict": "needs_officer",
         "rule_ids": [],
         "computed": null,
         "desk": "wages",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": []
       }
     },
     {
@@ -78,6 +88,7 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "My employer has not remitted my EPF or ETF contributions for months and nothing shows in my fund account.",
       "expected": {
         "verdict": "supported",
         "rule_ids": [
@@ -88,7 +99,10 @@
         "computed": 11960.0,
         "gap": 11960.0,
         "desk": "contributions",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -110,13 +124,19 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "EPF is being paid from my salary, but the ETF contributions have never been remitted by the company.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.etf.employer.rate"],
+        "rule_ids": [
+          "demo.etf.employer.rate"
+        ],
         "computed": 1560.0,
         "gap": 1560.0,
         "desk": "contributions",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -138,6 +158,7 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I want to check whether my employer has actually remitted my EPF and ETF contributions for this year.",
       "expected": {
         "verdict": "not_supported",
         "rule_ids": [
@@ -146,7 +167,10 @@
           "demo.etf.employer.rate"
         ],
         "desk": "contributions",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -169,13 +193,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I work 46 hours a week in a shop, and even the single extra hour of overtime I did last month was not paid.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 150.0,
         "gap": 150.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -198,13 +230,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "In the office we do two hours of overtime a week and my employer pays only a token amount for it, not the full overtime rate.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 450.0,
         "gap": 375.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -227,13 +267,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "The shop rota gives me 48 hours a week and five hours of overtime each month go unpaid.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 1500.0,
         "gap": 1500.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -256,13 +304,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "My eight hours of overtime a month were paid in full last month, but I want to check whether the overtime rate was correct.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 3600.0,
         "gap": 0.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -285,13 +341,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I do twelve hours of overtime a month at the shop and none of those extra hours are paid.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 1800.0,
         "gap": 1800.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -314,13 +378,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "Sixteen hours of overtime a month in the office, but my payslip shows only a small fraction of it paid.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 3600.0,
         "gap": 3150.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -343,13 +415,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "The shop rota gives me twenty hours of overtime a month and I have never been paid for any of it.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 6000.0,
         "gap": 6000.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -372,13 +452,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I work 54 hours a week in the office with 24 hours of overtime a month, and only a token sum is paid for it.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 10800.0,
         "gap": 9900.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -401,13 +489,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "Thirty hours of overtime a month at the shop and the payslip shows nothing for it.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 4500.0,
         "gap": 4500.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -430,13 +526,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I am owed overtime for 36 hours a month in the office, but the payslip pays only a fraction of it.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 8100.0,
         "gap": 6300.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -459,13 +563,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "Forty hours of overtime a month in the shop, and my employer only paid a small part of it.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 12000.0,
         "gap": 9000.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -488,13 +600,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I work 58 hours a week in the office, including 48 hours of overtime a month, and none of the overtime is on my payslip.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 21600.0,
         "gap": 21600.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -517,13 +637,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "The shop has me working 59 hours a week with 60 hours of overtime a month, all of it unpaid.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 9000.0,
         "gap": 9000.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -546,13 +674,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "Seventy-two hours of overtime a month in the office and my employer paid only a fraction of it.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 16200.0,
         "gap": 13950.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -575,13 +711,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I am doing 80 hours of overtime a month at the shop and none of those extra hours are paid.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 24000.0,
         "gap": 24000.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -604,13 +748,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "The office makes me work 62 hours a week with 96 hours of overtime a month, and the payslip shows no overtime pay.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 43200.0,
         "gap": 43200.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -633,13 +785,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I work exactly 45 hours a week at the shop; the rota sometimes pushes me over but I have not claimed any overtime yet.",
       "expected": {
         "verdict": "not_supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 0.0,
         "gap": 0.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -662,13 +822,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "I work 40 hours a week in the office with no overtime hours, but I want to know how overtime would be paid if the hours increased.",
       "expected": {
         "verdict": "not_supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 0.0,
         "gap": 0.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -691,13 +859,21 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "My contract says 45 hours a week at the shop and I have not done any extra overtime this month.",
       "expected": {
         "verdict": "not_supported",
-        "rule_ids": ["demo.ot.shop_office.rate"],
+        "rule_ids": [
+          "demo.ot.shop_office.rate"
+        ],
         "computed": 0.0,
         "gap": 0.0,
         "desk": "wages",
-        "missing_documents": ["attendance_record"]
+        "missing_documents": [
+          "attendance_record"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -720,12 +896,14 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "We work 60 hours a week at the factory and the extra hours are not paid as overtime.",
       "expected": {
         "verdict": "needs_officer",
         "rule_ids": [],
         "computed": null,
         "desk": "wages",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": []
       }
     },
     {
@@ -748,12 +926,14 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "On the estate I work 55 hours a week and the overtime I put in is never paid.",
       "expected": {
         "verdict": "needs_officer",
         "rule_ids": [],
         "computed": null,
         "desk": "wages",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": []
       }
     },
     {
@@ -775,13 +955,20 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "My employer has stopped paying my EPF contributions, though ETF still appears on the payslip.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.epf.employer.rate", "demo.epf.employee.rate"],
+        "rule_ids": [
+          "demo.epf.employer.rate",
+          "demo.epf.employee.rate"
+        ],
         "computed": 10400.0,
         "gap": 10400.0,
         "desk": "contributions",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -803,6 +990,7 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "The EPF and ETF contributions shown on my payslip are lower than what my employer should remit each month.",
       "expected": {
         "verdict": "supported",
         "rule_ids": [
@@ -813,7 +1001,10 @@
         "computed": 9200.0,
         "gap": 9200.0,
         "desk": "contributions",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -835,13 +1026,19 @@
           "confirmed_by_user": true
         }
       ],
+      "complaint": "My ETF contributions are not being remitted even though my EPF is paid every month.",
       "expected": {
         "verdict": "supported",
-        "rule_ids": ["demo.etf.employer.rate"],
+        "rule_ids": [
+          "demo.etf.employer.rate"
+        ],
         "computed": 1800.0,
         "gap": 1800.0,
         "desk": "contributions",
-        "missing_documents": []
+        "missing_documents": [],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     },
     {
@@ -853,6 +1050,7 @@
         "etf_paid_by_employer": false
       },
       "evidence": [],
+      "complaint": "My employer never remits my EPF and ETF contributions and I do not have payslips to prove it.",
       "expected": {
         "verdict": "needs_officer",
         "rule_ids": [
@@ -862,7 +1060,12 @@
         ],
         "computed": null,
         "desk": "contributions",
-        "missing_documents": ["payslip"]
+        "missing_documents": [
+          "payslip"
+        ],
+        "clause": [
+          "DEMO ONLY - unverified"
+        ]
       }
     }
   ]
